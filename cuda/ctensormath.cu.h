@@ -105,7 +105,12 @@ class CTensorMath
   static void TensorItemProduction(CTensor<type_t> &cTensor_Output,CTensor<type_t> &cTensor_Left,CTensor<type_t> &cTensor_Right);///<поэлементное произведение тензора на тензор
 
   static void Signum(CTensor<type_t> &cTensor);///<выставить знак элементам тензора
- private:
+
+  static __device__ uint32_t GetZ(const STensorKernel<type_t> &sTensorKernel);///<получить координату Z
+  static __device__ uint32_t GetW(const STensorKernel<type_t> &sTensorKernel,uint32_t size_z);///<получить координату W
+  static __device__ uint32_t GetBlockX(void);///<получить координату X блока
+  static __device__ uint32_t GetBlockY(void);///<получить координату Y блока
+  static __host__ dim3 GetBlockXYZForThreadXY(const dim3 &thread,const CTensor<type_t> &cTensor);///<задать сетку блоков XYZ по сетке потоков XY
   //-закрытые функции-----------------------------------------------------------------------------------
 };
 
@@ -1399,10 +1404,16 @@ void CTensorMath<type_t>::TensorItemProduction(CTensor<type_t> &cTensor_Output,C
 template<class type_t>
 __global__ void CUDASignumTensor(STensorKernel<type_t> tensor)
 {
- uint32_t blockCol=blockIdx.z;
+ /*uint32_t blockCol=blockIdx.z;
  uint32_t blockRow=blockIdx.y;
  uint32_t z=Mod(blockIdx.x,tensor.Size_Z);
  uint32_t w=Mod((blockIdx.x/tensor.Size_Z),tensor.Size_W);
+ */
+ uint32_t blockCol=CTensorMath<type_t>::GetBlockX();
+ uint32_t blockRow=CTensorMath<type_t>::GetBlockY();
+ uint32_t z=CTensorMath<type_t>::GetZ(tensor);
+ uint32_t w=CTensorMath<type_t>::GetW(tensor,tensor.Size_Z);
+
  //координаты элементов блока в выходном тензоре
  uint32_t x=threadIdx.x;
  uint32_t y=threadIdx.y;
@@ -1432,7 +1443,8 @@ void CTensorMath<type_t>::Signum(CTensor<type_t> &cTensor)
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=GetBlockXYZForThreadXY(thread,cTensor);
+/*
  uint32_t block_z=cTensor.Size_X/thread.x;
  if (cTensor.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor.Size_Y/thread.y;
@@ -1443,12 +1455,66 @@ void CTensorMath<type_t>::Signum(CTensor<type_t> &cTensor)
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
  CUDASignumTensor<type_t><<<blocks,thread>>>(sTensorKernel);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
 
  cTensor.SetDeviceOnChange();
 }
+
+
+
+//----------------------------------------------------------------------------------------------------
+//получить координату Z
+//----------------------------------------------------------------------------------------------------
+template<class type_t>
+__device__ uint32_t CTensorMath<type_t>::GetZ(const STensorKernel<type_t> &sTensorKernel)
+{
+ uint32_t z=Mod(blockIdx.x,sTensorKernel.Size_Z);
+ return(z);
+}
+//----------------------------------------------------------------------------------------------------
+//получить координату W
+//----------------------------------------------------------------------------------------------------
+template<class type_t>
+__device__ uint32_t CTensorMath<type_t>::GetW(const STensorKernel<type_t> &sTensorKernel,uint32_t size_z)
+{
+ uint32_t w=Mod((blockIdx.x/size_z),sTensorKernel.Size_W);
+ return(w);
+}
+//----------------------------------------------------------------------------------------------------
+//получить координату X блока
+//----------------------------------------------------------------------------------------------------
+template<class type_t>
+__device__ uint32_t CTensorMath<type_t>::GetBlockX(void)
+{
+ uint32_t x=blockIdx.z;
+ return(x);
+}
+//----------------------------------------------------------------------------------------------------
+//получить координату Y блока
+//----------------------------------------------------------------------------------------------------
+template<class type_t>
+__device__ uint32_t CTensorMath<type_t>::GetBlockY(void)
+{
+ uint32_t y=blockIdx.y;
+ return(y);
+}
+
+//----------------------------------------------------------------------------------------------------
+//задать сетку блоков XYZ по сетке потоков XY
+//----------------------------------------------------------------------------------------------------
+template<class type_t>
+__host__ dim3 CTensorMath<type_t>::GetBlockXYZForThreadXY(const dim3 &thread,const CTensor<type_t> &cTensor)
+{
+ dim3 blocks;
+ blocks.z=(cTensor.GetSizeX()+thread.x-1)/thread.x;
+ blocks.y=(cTensor.GetSizeY()+thread.y-1)/thread.y;
+ blocks.x=cTensor.GetSizeZ()*cTensor.GetSizeW();
+ return(blocks);
+}
+
 
 #endif
 

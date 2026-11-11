@@ -380,7 +380,7 @@ struct STensorKernel_AttentionTranspose
   type_t b=sTensorKernel_B.GetElement(0,x);
   int32_t head_dimension=sTensorKernel_Tensor.Size_X;
   int32_t z=x/head_dimension;
-  x-=z*head_dimension;
+  x=x-z*head_dimension;
   sTensorKernel_Tensor.SetElement(z,y,x,value+b);
  }
 

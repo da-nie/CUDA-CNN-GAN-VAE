@@ -53,7 +53,7 @@
 1745048730 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensor.cpp
 	"ctensor.h"
 
-1793042818 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensor.h
+1759761302 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensor.h
 	<vector>
 	<math.h>
 	"../common/idatastream.h"
@@ -70,7 +70,7 @@
 	"ctensor.h"
 	"ctensormath.h"
 
-1793042428 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensormath.h
+1790935875 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensormath.h
 	"ctensor.h"
 	"../common/crandom.h"
 
@@ -120,13 +120,12 @@
 1745048730 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensor.cu
 	"ctensor.cu.h"
 
-1793449279 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensor.cu.h
+1792516769 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensor.cu.h
 	"../settings.h"
 	"../cpu/ctensor.h"
 	<vector>
 	<math.h>
 	<memory>
-	<type_traits>
 	<cuda_runtime.h>
 	<cuda_runtime_api.h>
 	<curand_kernel.h>
@@ -134,7 +133,7 @@
 	"../system/system.h"
 	"ccudadevicevector.cu.h"
 
-1793206299 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/settings.h
+1792169624 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/settings.h
 
 1755591366 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ccudadevicevector.cu.h
 	<stdio.h>
@@ -153,7 +152,7 @@
 	"ctensor.cu.h"
 	"ctensormath.cu.h"
 
-1793040792 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensormath.cu.h
+1792931166 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensormath.cu.h
 	"../settings.h"
 	"../cpu/ctensormath.h"
 	"ctensor.cu.h"
@@ -170,12 +169,11 @@
 1745048730 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorconv.cu
 	"ctensorconv.cu.h"
 
-1793040966 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorconv.cu.h
+1790793552 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorconv.cu.h
 	"../settings.h"
 	"../cpu/ctensorconv.h"
 	"ctensor.cu.h"
 	"ctensormath.cu.h"
-	"ctensorsum.cu.h"
 	<vector>
 	"ccudatimespent.cu.h"
 
@@ -195,26 +193,15 @@
 1745048730 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensortest.cu
 	"ctensortest.cu.h"
 
-1793040903 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensortest.cu.h
+1792307813 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensortest.cu.h
 	"ctensor.cu.h"
 	"../system/system.h"
 	"ctensormath.cu.h"
 	"ctensorapplyfunc.cu.h"
 	"ctensorconv.cu.h"
-	"ctensoradam.cu.h"
-	"ctensorattention.cu.h"
-	"ctensorclip.cu.h"
-	"ctensornormalization.cu.h"
-	"ctensorpooling.cu.h"
-	"ctensorrandom.cu.h"
-	"ctensorsampling.cu.h"
-	"ctensorsoftmax.cu.h"
-	"ctensorsum.cu.h"
-	"ctensortime.cu.h"
-	"ctensortranspose.cu.h"
 	"../common/crandom.h"
 
-1793447255 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/cuda.cu
+1792600061 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/cuda.cu
 	"cuda.cu.h"
 	<cstdio>
 	<ctime>
@@ -261,7 +248,7 @@
 	"../tensor.cu.h"
 	"../../libjpeg/jpeglib.h"
 
-1793042321 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerlinear.cu.h
+1792597938 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerlinear.cu.h
 	<stdio.h>
 	<fstream>
 	"../common/idatastream.h"
@@ -275,21 +262,10 @@
 	<stdint.h>
 	<string>
 
-1793038893 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/tensor.cu.h
+1745048730 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/tensor.cu.h
 	"ctensor.cu.h"
 	"ctensormath.cu.h"
 	"ctensorconv.cu.h"
-	"ctensoradam.cu.h"
-	"ctensorattention.cu.h"
-	"ctensorclip.cu.h"
-	"ctensornormalization.cu.h"
-	"ctensorpooling.cu.h"
-	"ctensorrandom.cu.h"
-	"ctensorsampling.cu.h"
-	"ctensorsoftmax.cu.h"
-	"ctensorsum.cu.h"
-	"ctensortime.cu.h"
-	"ctensortranspose.cu.h"
 	"ctensorapplyfunc.cu.h"
 	"ctensortest.cu.h"
 
@@ -297,7 +273,7 @@
 	<stdio.h>
 	<stdint.h>
 
-1793041850 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerdropout.cu.h
+1792597938 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerdropout.cu.h
 	<stdio.h>
 	<fstream>
 	"../common/idatastream.h"
@@ -306,7 +282,7 @@
 	"../cuda/tensor.cu.h"
 	"neuron.cu.h"
 
-1793042321 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerconvolution.cu.h
+1792597938 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerconvolution.cu.h
 	<stdio.h>
 	<fstream>
 	<vector>
@@ -324,7 +300,7 @@
 	"../cuda/tensor.cu.h"
 	"neuron.cu.h"
 
-1793042321 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerbackconvolution.cu.h
+1792598170 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerbackconvolution.cu.h
 	<stdio.h>
 	<fstream>
 	<vector>
@@ -334,7 +310,7 @@
 	"neuron.cu.h"
 	"../common/crandom.h"
 
-1793041787 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayermaxpooling.cu.h
+1792597938 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayermaxpooling.cu.h
 	<stdio.h>
 	<fstream>
 	<vector>
@@ -343,7 +319,7 @@
 	"../cuda/tensor.cu.h"
 	"neuron.cu.h"
 
-1793041966 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayeraveragepooling.cu.h
+1792597938 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayeraveragepooling.cu.h
 	<stdio.h>
 	<fstream>
 	<vector>
@@ -361,7 +337,7 @@
 	"../cuda/tensor.cu.h"
 	"neuron.cu.h"
 
-1793041966 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerupsampling.cu.h
+1792597938 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerupsampling.cu.h
 	<stdio.h>
 	<fstream>
 	<vector>
@@ -451,7 +427,7 @@
 	"../cuda/tensor.cu.h"
 	"neuron.cu.h"
 
-1793042321 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerbatchnormalization.cu.h
+1792598152 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerbatchnormalization.cu.h
 	<stdio.h>
 	<fstream>
 	"../common/idatastream.h"
@@ -1725,14 +1701,15 @@
 	"../system/system.h"
 	"ccudadevicevector.cu.h"
 
-1793448137 /home/da-nie/Working/CUDA-CNN-GAN-VAE/settings.h
+1793610774 /home/da-nie/Working/CUDA-CNN-GAN-VAE/settings.h
 
-1755591366 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ccudadevicevector.cu.h
+1793612228 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ccudadevicevector.cu.h
 	<stdio.h>
 	<stdint.h>
 	<cuda_runtime.h>
 	<cuda_runtime_api.h>
 	"handle_error.cu.h"
+	"ccudamemorypool.cu.h"
 	"../system/system.h"
 
 1745048730 source:/home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensorapplyfunc.cu
@@ -1744,7 +1721,7 @@
 	"ctensor.cu.h"
 	"ctensormath.cu.h"
 
-1793040792 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensormath.cu.h
+1793696998 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensormath.cu.h
 	"../settings.h"
 	"../cpu/ctensormath.h"
 	"ctensor.cu.h"
@@ -1805,7 +1782,7 @@
 	<cuda_runtime_api.h>
 	"ccudatimespent.cu.h"
 
-1793447255 source:/home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/cuda.cu
+1793694265 source:/home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/cuda.cu
 	"cuda.cu.h"
 	<cstdio>
 	<ctime>
@@ -1819,6 +1796,7 @@
 	"netmodel/cmodel_diffusion.cu.h"
 	"netmodel/LLM/cmodel_llm.cu.h"
 	"../system/system.h"
+	"ccudamemorypool.cu.h"
 
 1745048730 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/cuda.cu.h
 
@@ -2451,10 +2429,10 @@
 	"../cuda/tensor.cu.h"
 	"neuron.cu.h"
 
-1793192441 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/netmodel/cmodel_diffusion.cu.h
+1793527131 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/netmodel/cmodel_diffusion.cu.h
 	"cmodel_basicdiffusion.cu.h"
 
-1793452426 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/netmodel/cmodel_basicdiffusion.cu.h
+1793693646 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/netmodel/cmodel_basicdiffusion.cu.h
 	<string>
 	<vector>
 	<array>
@@ -2567,7 +2545,7 @@
 
 1786904858 source:/home/da-nie/Working/CUDA-CNN-GAN-VAE/netlayer/cnetlayergroupnormalization.cu
 
-1793452021 /home/da-nie/Working/CUDA-CNN-GAN-VAE/netlayer/cnetlayerselfattention.cu.h
+1793553394 /home/da-nie/Working/CUDA-CNN-GAN-VAE/netlayer/cnetlayerselfattention.cu.h
 	<stdio.h>
 	<fstream>
 	<vector>
@@ -2594,7 +2572,7 @@
 1756747156 source:/home/da-nie/Working/CUDA-CNN-GAN-VAE/netlayer/cnetlayertimeembeddingmlp.cu
 	"cnetlayertimeembedding.cu.h"
 
-1793451858 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/math/tensorkernel.cu.h
+1793461274 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/math/tensorkernel.cu.h
 	"../../settings.h"
 	"../ctensor.cu.h"
 
@@ -2662,7 +2640,7 @@
 1792306933 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/netmodel/LLM/cmodel_llm.cu.h
 	"cmodel_basicllm.cu.h"
 
-1793302340 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/netmodel/LLM/cmodel_basicllm.cu.h
+1793553470 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/netmodel/LLM/cmodel_basicllm.cu.h
 	<string>
 	<vector>
 	<array>
@@ -2805,11 +2783,11 @@
 	"tga.h"
 	"../settings.h"
 
-1793463844 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/math/tensorkernel.cu.h
+1792518180 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/math/tensorkernel.cu.h
 	"../../settings.h"
 	"../ctensor.cu.h"
 
-1793276921 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/math/gemm_cudacore_typea.cu.h
+1791391909 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/math/gemm_cudacore_typea.cu.h
 	<cuda_runtime.h>
 	<cuda_runtime_api.h>
 	<curand_kernel.h>
@@ -2850,7 +2828,7 @@
 	<stdint.h>
 	"tensorkernel.cu.h"
 
-1793042096 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayertimeembedding.cu.h
+1792597938 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayertimeembedding.cu.h
 	<stdio.h>
 	<fstream>
 	<vector>
@@ -2894,7 +2872,7 @@
 	"cnetlayerlinear.cu.h"
 	"cnetlayersplitter.cu.h"
 
-1793042008 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayersoftmax.cu.h
+1792607541 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayersoftmax.cu.h
 	<stdio.h>
 	<fstream>
 	<vector>
@@ -2904,7 +2882,7 @@
 	"../cuda/tensor.cu.h"
 	"neuron.cu.h"
 
-1793042321 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayergroupnormalization.cu.h
+1792602915 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayergroupnormalization.cu.h
 	<stdio.h>
 	<fstream>
 	<math.h>
@@ -2913,17 +2891,7 @@
 	"../cuda/tensor.cu.h"
 	"neuron.cu.h"
 
-1793042321 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerlayernormalization.cu.h
-	<stdio.h>
-	<fstream>
-	<math.h>
-	<string>
-	"../common/idatastream.h"
-	"inetlayer.cu.h"
-	"../cuda/tensor.cu.h"
-	"neuron.cu.h"
-
-1793042321 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerlayernormalizationgpt2.cu.h
+1792597938 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerlayernormalization.cu.h
 	<stdio.h>
 	<fstream>
 	<math.h>
@@ -2933,7 +2901,17 @@
 	"../cuda/tensor.cu.h"
 	"neuron.cu.h"
 
-1793040903 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayertimeembeddingmlp.cu.h
+1792597938 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerlayernormalizationgpt2.cu.h
+	<stdio.h>
+	<fstream>
+	<math.h>
+	<string>
+	"../common/idatastream.h"
+	"inetlayer.cu.h"
+	"../cuda/tensor.cu.h"
+	"neuron.cu.h"
+
+1792597938 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayertimeembeddingmlp.cu.h
 	<stdio.h>
 	<fstream>
 	<vector>
@@ -2943,7 +2921,7 @@
 	"../cuda/tensor.cu.h"
 	"neuron.cu.h"
 
-1793452021 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerselfattention.cu.h
+1792606663 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerselfattention.cu.h
 	<stdio.h>
 	<fstream>
 	<vector>
@@ -2975,7 +2953,7 @@
 	"../cuda/tensor.cu.h"
 	"neuron.cu.h"
 
-1793039723 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayertransposezx.cu.h
+1792920762 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayertransposezx.cu.h
 	<stdio.h>
 	<fstream>
 	"../common/idatastream.h"
@@ -2983,7 +2961,7 @@
 	"../cuda/tensor.cu.h"
 	"neuron.cu.h"
 
-1793039723 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayertransposeyx.cu.h
+1792920846 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayertransposeyx.cu.h
 	<stdio.h>
 	<fstream>
 	"../common/idatastream.h"
@@ -3005,10 +2983,10 @@
 	"../ctimestamp.cu.h"
 	"cmodelmain.cu.h"
 
-1793192441 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/netmodel/cmodel_diffusion.cu.h
+1792943620 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/netmodel/cmodel_diffusion.cu.h
 	"cmodel_basicdiffusion.cu.h"
 
-1793452426 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/netmodel/cmodel_basicdiffusion.cu.h
+1792926976 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/netmodel/cmodel_basicdiffusion.cu.h
 	<string>
 	<vector>
 	<array>
@@ -3026,7 +3004,7 @@
 1792306933 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/netmodel/LLM/cmodel_llm.cu.h
 	"cmodel_basicllm.cu.h"
 
-1793302340 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/netmodel/LLM/cmodel_basicllm.cu.h
+1792943561 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/netmodel/LLM/cmodel_basicllm.cu.h
 	<string>
 	<vector>
 	<array>
@@ -4763,212 +4741,11 @@
 	<unistd.h>
 	<stdint.h>
 
-1793040041 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensoradam.cpp
-	"ctensoradam.h"
-
-1793041379 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensoradam.h
-	"ctensor.h"
-	"ctensormath.h"
-	<vector>
-
-1793040032 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensorattention.cpp
-	"ctensorattention.h"
-
-1793041419 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensorattention.h
-	"ctensor.h"
-	"ctensormath.h"
-	<vector>
-
-1793042264 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensorclip.cpp
-	"ctensorclip.h"
-
-1793042354 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensorclip.h
-	"ctensor.h"
-	"ctensormath.h"
-	<vector>
-
-1793040002 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensornormalization.cpp
-	"ctensornormalization.h"
-
-1793041657 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensornormalization.h
-	"ctensor.h"
-	"ctensormath.h"
-	<vector>
-
-1793039996 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensorpooling.cpp
-	"ctensorpooling.h"
-
-1793042498 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensorpooling.h
-	"ctensor.h"
-	"ctensormath.h"
-	<vector>
-
-1793039990 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensorrandom.cpp
-	"ctensorrandom.h"
-
-1793041872 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensorrandom.h
-	"ctensor.h"
-	"ctensormath.h"
-	<vector>
-
-1793039984 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensorsampling.cpp
-	"ctensorsampling.h"
-
-1793041976 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensorsampling.h
-	"ctensor.h"
-	"ctensormath.h"
-	<vector>
-
-1793039977 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensorsoftmax.cpp
-	"ctensorsoftmax.h"
-
-1793040342 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensorsoftmax.h
-	"ctensor.h"
-	"ctensormath.h"
-	<vector>
-
-1793039971 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensorsum.cpp
-	"ctensorsum.h"
-
-1793041315 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensorsum.h
-	"ctensor.h"
-	"ctensormath.h"
-	<vector>
-
-1793039964 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensortime.cpp
-	"ctensortime.h"
-
-1793042139 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensortime.h
-	"ctensor.h"
-	"ctensormath.h"
-	<vector>
-
-1793039957 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensortranspose.cpp
-	"ctensortranspose.h"
-
-1793040326 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cpu/ctensortranspose.h
-	"ctensor.h"
-	"ctensormath.h"
-	<vector>
-
-1793038446 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensoradam.cu
-	"ctensoradam.cu.h"
-
-1793039018 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensoradam.cu.h
-	"../settings.h"
-	"../cpu/ctensoadam.h"
-	"ctensor.cu.h"
-	"ctensormath.cu.h"
-	<vector>
-	"ccudatimespent.cu.h"
-
-1793035552 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorattention.cu
-	"ctensorattention.cu.h"
-
-1793451322 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorattention.cu.h
-	"../settings.h"
-	"../cpu/ctensorattention.h"
-	"ctensor.cu.h"
-	"ctensormath.cu.h"
-	<vector>
-	"ccudatimespent.cu.h"
-
-1793038455 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorclip.cu
-	"ctensorclip.cu.h"
-
-1793038164 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorclip.cu.h
-	"../settings.h"
-	"../cpu/ctensoclip.h"
-	"ctensor.cu.h"
-	"ctensormath.cu.h"
-	<vector>
-	"ccudatimespent.cu.h"
-
-1793039569 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorsum.cu.h
-	"../settings.h"
-	"../cpu/ctensorsum.h"
-	"ctensor.cu.h"
-	"ctensormath.cu.h"
-	<vector>
-	"ccudatimespent.cu.h"
-
-1793035560 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensornormalization.cu
-	"ctensornormalization.cu.h"
-
-1793039450 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensornormalization.cu.h
-	"../settings.h"
-	"../cpu/ctensonormalization.h"
-	"ctensor.cu.h"
-	"ctensormath.cu.h"
-	<vector>
-	"ccudatimespent.cu.h"
-
-1793038469 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorpooling.cu
-	"ctensorpooling.cu.h"
-
-1793038349 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorpooling.cu.h
-	"../settings.h"
-	"../cpu/ctensopooling.h"
-	"ctensor.cu.h"
-	"ctensormath.cu.h"
-	<vector>
-	"ccudatimespent.cu.h"
-
-1793038482 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorrandom.cu
-	"ctensorrandom.cu.h"
-
-1793039466 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorrandom.cu.h
-	"../settings.h"
-	"../cpu/ctensorandom.h"
-	"ctensor.cu.h"
-	"ctensormath.cu.h"
-	<vector>
-	"ccudatimespent.cu.h"
-
-1793039480 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorsampling.cu
-	"ctensorsampling.cu.h"
-
-1793038290 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorsampling.cu.h
-	"../settings.h"
-	"../cpu/ctensosampling.h"
-	"ctensor.cu.h"
-	"ctensormath.cu.h"
-	<vector>
-	"ccudatimespent.cu.h"
-
-1793038504 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorsoftmax.cu
-	"ctensorsoftmax.cu.h"
-
-1793039504 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorsoftmax.cu.h
-	"../settings.h"
-	"../cpu/ctensorsoftmax.h"
-	"ctensor.cu.h"
-	"ctensormath.cu.h"
-	<vector>
-	"ccudatimespent.cu.h"
-
-1793038511 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorsum.cu
-	"ctensorsum.cu.h"
-
-1793038593 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensortime.cu.h
-	"../settings.h"
-	"../cpu/ctensortime.h"
-	"ctensor.cu.h"
-	"ctensormath.cu.h"
-	<vector>
-	"ccudatimespent.cu.h"
-
-1793040417 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensortranspose.cu.h
-	"../settings.h"
-	"../cpu/ctensotranspose.h"
-	"ctensor.cu.h"
-	"ctensormath.cu.h"
-	<vector>
-	"ccudatimespent.cu.h"
-
-1793038521 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensortime.cu
-	"ctensortime.cu.h"
-
-1793038529 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensortranspose.cu
-	"ctensortranspose.cu.h"
+1793612092 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ccudamemorypool.cu.h
+	<stdio.h>
+	<stdint.h>
+	<cuda_runtime.h>
+	<cuda_runtime_api.h>
+	"handle_error.cu.h"
+	"../system/system.h"
 

@@ -12,6 +12,7 @@
 #include <cuda_runtime_api.h>
 
 #include "handle_error.cu.h"
+#include "ccudamemorypool.cu.h"
 #include "../system/system.h"
 
 //****************************************************************************************************
@@ -35,7 +36,7 @@
 //****************************************************************************************************
 
 //****************************************************************************************************
-//Класс разделяемого умного указателя в CUDA
+//Класс вектора на устройстве в CUDA
 //****************************************************************************************************
 template<class type_t>
 class CCUDADeviceVector
@@ -123,7 +124,8 @@ __host__ void CCUDADeviceVector<type_t>::clear(void)
 {
  if (ItemPtr!=NULL)
  {
-  HANDLE_ERROR(cudaFree(ItemPtr));
+  CCUDAMemoryPool<type_t>::GetInstance().Deallocate(ItemPtr);
+  //HANDLE_ERROR(cudaFree(ItemPtr));
  }
  ItemPtr=NULL;
  Size=0;
@@ -139,7 +141,8 @@ __host__ void CCUDADeviceVector<type_t>::resize(uint32_t size)
  Size=size;
  if (size>0)
  {
-  HANDLE_ERROR(cudaMalloc((void**)&ItemPtr,sizeof(type_t)*size));
+  //HANDLE_ERROR(cudaMalloc((void**)&ItemPtr,sizeof(type_t)*size));
+  ItemPtr=reinterpret_cast<type_t*>(CCUDAMemoryPool<type_t>::GetInstance().Allocate(size*sizeof(type_t)));
  }
 }
 

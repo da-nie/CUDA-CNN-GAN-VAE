@@ -62,7 +62,7 @@ class CModelBasicLLM
   //-структуры------------------------------------------------------------------------------------------
   //-константы------------------------------------------------------------------------------------------
   static const int32_t MAX_SEQ_LEN=1024; //Максимальная длина контекста архитектуры (менять нельзя, ограничено wpe_)
-  static const int32_t MODEL_SCALE=3;//0 - 124M, 1 - 355M, 2 - 774M, 3 - 1558M
+  static const int32_t MODEL_SCALE=1;//0 - 124M, 1 - 355M, 2 - 774M, 3 - 1558M
   static const int32_t ARCH_NHEAD=(MODEL_SCALE==3)?25:(12+4*MODEL_SCALE);
   static const int32_t HEAD_DIM=64;
   static const int32_t ARCH_DIM=ARCH_NHEAD*HEAD_DIM;   //768
@@ -141,11 +141,11 @@ CModelBasicLLM<type_t>::~CModelBasicLLM()
 template<class type_t>
 void CModelBasicLLM<type_t>::LoadNet(void)
 {
- FILE *file=fopen("llm_neuronet_355.net","rb");
+ FILE *file=fopen("llm_neuronet_355m.net","rb");
  if (file!=NULL)
  {
   fclose(file);
-  std::unique_ptr<IDataStream> iDataStream_Disc_Ptr(IDataStream::CreateNewDataStreamFile("llm_neuronet_1558.net",false));
+  std::unique_ptr<IDataStream> iDataStream_Disc_Ptr(IDataStream::CreateNewDataStreamFile("llm_neuronet_355m.net",false));
   LoadNetLayers(iDataStream_Disc_Ptr.get(),LLMNet);
   SYSTEM::PutMessageToConsole("Сеть LLM модели загружена.");
  }
@@ -157,7 +157,7 @@ void CModelBasicLLM<type_t>::LoadNet(void)
 template<class type_t>
 void CModelBasicLLM<type_t>::SaveNet(void)
 {
- std::unique_ptr<IDataStream> iDataStream_Disc_Ptr(IDataStream::CreateNewDataStreamFile("llm_neuronet_1558.net",true));
+ std::unique_ptr<IDataStream> iDataStream_Disc_Ptr(IDataStream::CreateNewDataStreamFile("llm_neuronet_355m.net",true));
  SaveNetLayers(iDataStream_Disc_Ptr.get(),LLMNet);
 }
 //----------------------------------------------------------------------------------------------------
@@ -485,10 +485,7 @@ void CModelBasicLLM<type_t>::TrainingNet(bool mnist)
 
  CreateLLMNet();
 
- for(uint32_t n=0;n<LLMNet.size();n++)
- {
-  LLMNet[n]->Reset();
- }
+ for(uint32_t n=0;n<LLMNet.size();n++) LLMNet[n]->Reset();
 
  LoadNet();//одновременно будут загружены средние веса
 

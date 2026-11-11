@@ -14,6 +14,7 @@
 #include "netmodel/cmodel_diffusion.cu.h"
 #include "netmodel/LLM/cmodel_llm.cu.h"
 #include "../system/system.h"
+#include "ccudamemorypool.cu.h"
 
 //----------------------------------------------------------------------------------------------------
 //главная функция программы на CUDA
@@ -21,6 +22,7 @@
 
 void CUDA_Start(void)
 {
+ char str[1024];
 /*
 struct cudaDeviceProp
 {
@@ -51,7 +53,6 @@ struct cudaDeviceProp
  printf("Found %d devices\n",deviceCount);
  for(int device=0;device<deviceCount;device++)
  {
-  char str[1024];
   HANDLE_ERROR(cudaGetDeviceProperties(&devProp,device));
   sprintf(str,"Device %d\n", device );
   SYSTEM::PutMessageToConsole(str);
@@ -83,6 +84,19 @@ struct cudaDeviceProp
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceReset());
  HANDLE_ERROR(cudaGetLastError());
+
+ //создаём пул памяти
+ size_t free_mem;
+ size_t total_mem;
+ HANDLE_ERROR(cudaMemGetInfo(&free_mem,&total_mem));
+
+ sprintf(str,"Доступно памяти  : %lu",total_mem);
+ SYSTEM::PutMessageToConsole(str);
+ sprintf(str,"Из неё свободно : %lu",free_mem);
+ SYSTEM::PutMessageToConsole(str);
+
+ if (free_mem<200*1024*1024) throw("Нет памяти на устройстве!");
+ CCUDAMemoryPool<float>::GetInstance().CreatePool(free_mem-200*1024*1024);
 
  if (CTensorTest<float>::Test()==false) throw("Класс тензоров провалил тестирование!");
 

@@ -376,11 +376,7 @@ template<class type_t>
 void CNetLayerSelfAttention<type_t>::Forward(void)
 {
  cTensor_H.RestoreSize();
- //CCUDATimeSpent cCUDATimeSpent;
  //считаем внимание
-
- //cCUDATimeSpent.Start();
-
  if (UseEMA==true && InferenceMode==true)
  {
   CTensorAttention<type_t>::MulAttentionTranspose(cTensor_Qh,PrevLayerPtr->GetOutputTensor(),cTensor_Wq_EMA,cTensor_Bq_EMA);
@@ -405,17 +401,9 @@ void CNetLayerSelfAttention<type_t>::Forward(void)
 
  iNetLayer_SoftMaxInput->Forward();
  iNetLayer_SoftMax->Forward();
- /*
- cCUDATimeSpent.Start();
- float gpu_time=cCUDATimeSpent.Stop();
- printf("На слой ушло:%.2f мс.\r\n",gpu_time);
- */
 
  CTensorMath<type_t>::Mul(cTensor_Oh,iNetLayer_SoftMax->GetOutputTensor(),cTensor_Vh);
  CTensorAttention<type_t>::AttentionUnion(cTensor_H,cTensor_Oh);
-
- //float gpu_time=cCUDATimeSpent.Stop();
- //printf("На слой ушло:%.2f мс.\r\n",gpu_time);
 }
 //----------------------------------------------------------------------------------------------------
 /*!получить ссылку на выходной тензор

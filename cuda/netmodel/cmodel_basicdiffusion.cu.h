@@ -986,7 +986,7 @@ void CModelBasicDiffusion<type_t>::TrainingNet(bool mnist)
    TrainingImageIndex[i]=n;
   }
  }
-
+/*
  //добавляем отражённые по горизонтали
  {
   uint32_t size_img=TrainingImage.size();
@@ -1026,6 +1026,59 @@ void CModelBasicDiffusion<type_t>::TrainingNet(bool mnist)
    TrainingImageIndex[n+size_img]=n+size_img;
   }
  }
+
+ //добавляем со сдвигом
+ {
+  uint32_t size_img=TrainingImage.size();
+  TrainingImage.resize(size_img*2);
+  TrainingImageIndex.resize(size_img*2);
+  for(uint32_t n=0;n<size_img;n++)
+  {
+   TrainingImage[n+size_img]=TrainingImage[n];
+   TrainingImage[n+size_img].sImageTransformation.OffsetX=1;
+   TrainingImageIndex[n+size_img]=n+size_img;
+  }
+ }
+
+ //со сдвигом
+ {
+  uint32_t size_img=TrainingImage.size();
+  TrainingImage.resize(size_img*2);
+  TrainingImageIndex.resize(size_img*2);
+  for(uint32_t n=0;n<size_img;n++)
+  {
+   TrainingImage[n+size_img]=TrainingImage[n];
+   TrainingImage[n+size_img].sImageTransformation.OffsetX=-1;
+   TrainingImageIndex[n+size_img]=n+size_img;
+  }
+ }
+
+ //со сдвигом
+ {
+  uint32_t size_img=TrainingImage.size();
+  TrainingImage.resize(size_img*2);
+  TrainingImageIndex.resize(size_img*2);
+  for(uint32_t n=0;n<size_img;n++)
+  {
+   TrainingImage[n+size_img]=TrainingImage[n];
+   TrainingImage[n+size_img].sImageTransformation.OffsetY=1;
+   TrainingImageIndex[n+size_img]=n+size_img;
+  }
+ }
+
+ //со сдвигом
+ {
+  uint32_t size_img=TrainingImage.size();
+  TrainingImage.resize(size_img*2);
+  TrainingImageIndex.resize(size_img*2);
+  for(uint32_t n=0;n<size_img;n++)
+  {
+   TrainingImage[n+size_img]=TrainingImage[n];
+   TrainingImage[n+size_img].sImageTransformation.OffsetY=-1;
+   TrainingImageIndex[n+size_img]=n+size_img;
+  }
+ }
+*/
 
 
  //дополняем набор до кратного размеру пакета
@@ -1076,6 +1129,91 @@ void CModelBasicDiffusion<type_t>::TrainingNet(bool mnist)
 
  //загружаем параметры обучения
  LoadTrainingParam();
+
+
+/*
+ //тест обратного распространения (проверка, что для каждого W тензор одинаков)
+ //создаём тензор входных изображений
+ uint32_t time_step=100;
+ for(uint32_t b=0;b<BATCH_SIZE;b++)
+ {
+  //задаём временную метку
+  for(uint32_t layer=0;layer<DiffusionNet.size();layer++) DiffusionNet[layer]->SetTimeStep(b,time_step);
+ }
+ double max=1;
+ double min=-1;
+ double average=0;//(max+min)/2.0;
+ double log_var=1;//(average-min)/3.0;
+
+ static std::random_device rd;
+ std::mt19937_64 gen(rd());//ускоренный генератор _64
+ std::normal_distribution<type_t> dist(average,log_var);
+ //задаём входной тензор
+ CTensor<type_t> &cTensor_Input=DiffusionNet[0]->GetOutputTensor();
+ for(size_t z=0;z<cTensor_Input.GetSizeZ();z++)
+ {
+  for(size_t y=0;y<cTensor_Input.GetSizeY();y++)
+  {
+   for(size_t x=0;x<cTensor_Input.GetSizeX();x++)
+   {
+    type_t r=dist(gen);
+    for(size_t w=0;w<cTensor_Input.GetSizeW();w++)
+    {
+     cTensor_Input.SetElement(w,z,y,x,r);
+    }
+   }
+  }
+ }
+ //задаём тензор ошибки
+ CTensor<type_t> &cTensor_Output=DiffusionNet.back()->GetOutputTensor();
+ for(size_t z=0;z<cTensor_Output.GetSizeZ();z++)
+ {
+  for(size_t y=0;y<cTensor_Output.GetSizeY();y++)
+  {
+   for(size_t x=0;x<cTensor_Output.GetSizeX();x++)
+   {
+    type_t r=dist(gen);
+    for(size_t w=0;w<cTensor_Output.GetSizeW();w++)
+    {
+     cTensor_Output.SetElement(w,z,y,x,r);
+    }
+   }
+  }
+ }
+ //вычисляем сеть
+ for(uint32_t layer=0;layer<DiffusionNet.size();layer++) DiffusionNet[layer]->Forward();
+ //вычисляем ошибку
+ CTensorMath<type_t>::Sub(cTensor_Error,DiffusionNet[DiffusionNet.size()-1]->GetOutputTensor(),cTensor_Output,2,2);
+ //задаём ошибку
+ DiffusionNet[DiffusionNet.size()-1]->GetDeltaTensor()=cTensor_Error;
+ //выполняем вычисление весов
+ for(uint32_t m=0,n=DiffusionNet.size()-1;m<DiffusionNet.size();m++,n--) DiffusionNet[n]->TrainingBackward();
+ //сравниваем дельты
+ for(uint32_t layer=0;layer<DiffusionNet.size();layer++)
+ {
+  if (DiffusionNet[layer]->GetDeltaTensor().CompareToW("W",false)==false) printf("Error layer:%i\r\n",layer);
+ }
+ throw("Завершено");
+*/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  //запускаем обучение
  Training();
  //отключаем обучение
