@@ -1715,13 +1715,13 @@
 1745048730 source:/home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensorapplyfunc.cu
 	"ctensorapplyfunc.cu.h"
 
-1766240084 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensorapplyfunc.cu.h
+1794164401 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensorapplyfunc.cu.h
 	"../settings.h"
 	"../cpu/ctensorapplyfunc.h"
 	"ctensor.cu.h"
 	"ctensormath.cu.h"
 
-1793696998 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensormath.cu.h
+1794164374 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensormath.cu.h
 	"../settings.h"
 	"../cpu/ctensormath.h"
 	"ctensor.cu.h"
@@ -2576,7 +2576,7 @@
 	"../../settings.h"
 	"../ctensor.cu.h"
 
-1793276921 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/math/gemm_cudacore_typea.cu.h
+1794164107 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/math/gemm_cudacore_typea.cu.h
 	<cuda_runtime.h>
 	<cuda_runtime_api.h>
 	<curand_kernel.h>
@@ -3150,7 +3150,7 @@
 1793038446 source:/home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensoradam.cu
 	"ctensoradam.cu.h"
 
-1793039018 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensoradam.cu.h
+1794163096 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensoradam.cu.h
 	"../settings.h"
 	"../cpu/ctensoadam.h"
 	"ctensor.cu.h"
@@ -3161,7 +3161,7 @@
 1793035552 source:/home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensorattention.cu
 	"ctensorattention.cu.h"
 
-1793451322 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensorattention.cu.h
+1794163187 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensorattention.cu.h
 	"../settings.h"
 	"../cpu/ctensorattention.h"
 	"ctensor.cu.h"
@@ -3172,7 +3172,7 @@
 1793038455 source:/home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensorclip.cu
 	"ctensorclip.cu.h"
 
-1793038164 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensorclip.cu.h
+1794163200 /home/da-nie/Working/CUDA-CNN-GAN-VAE/cuda/ctensorclip.cu.h
 	"../settings.h"
 	"../cpu/ctensoclip.h"
 	"ctensor.cu.h"

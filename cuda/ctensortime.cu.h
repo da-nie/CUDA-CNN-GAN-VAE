@@ -178,7 +178,8 @@ void CTensorTime<type_t>::SetTimeStep(CTensor<type_t> &cTensor_Output,const CTen
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+ /*
  uint32_t block_z=cTensor_Input.Size_X/thread.x;
  if (cTensor_Input.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Input.Size_Y/thread.y;
@@ -189,6 +190,8 @@ void CTensorTime<type_t>::SetTimeStep(CTensor<type_t> &cTensor_Output,const CTen
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDASetTimeStep<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input,sTensorKernel_TimeStep,scale);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());

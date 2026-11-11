@@ -157,7 +157,8 @@ void CTensorPooling<type_t>::MaxPooling(CTensor<type_t> &cTensor_Output,const CT
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+ /*
  uint32_t block_z=cTensor_Output.Size_X/thread.x;
  if (cTensor_Output.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Output.Size_Y/thread.y;
@@ -168,6 +169,8 @@ void CTensorPooling<type_t>::MaxPooling(CTensor<type_t> &cTensor_Output,const CT
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDAMaxPoolingTensor<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Position,sTensorKernel_Input,pooling_x,pooling_y);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -231,7 +234,8 @@ void CTensorPooling<type_t>::MaxPoolingBackward(CTensor<type_t> &cTensor_Output,
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
  uint32_t block_z=cTensor_Output.Size_X/thread.x;
  if (cTensor_Output.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Output.Size_Y/thread.y;
@@ -242,6 +246,8 @@ void CTensorPooling<type_t>::MaxPoolingBackward(CTensor<type_t> &cTensor_Output,
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDAMaxPoolingTensorBackward<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Position,sTensorKernel_Input,pooling_x,pooling_y);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());

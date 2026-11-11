@@ -130,6 +130,7 @@ void CTensorSum<type_t>::AddSumW(CTensor<type_t> &cTensor_Output,const CTensor<t
 
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
 
+ //эту часть заменять на dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output); не нужно - не используется W
  uint32_t block_x=sTensorKernel_Output.Size_X/thread.x;
  if (sTensorKernel_Output.Size_X%thread.x) block_x++;
  uint32_t block_y=sTensorKernel_Output.Size_Y/thread.y;

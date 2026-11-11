@@ -224,7 +224,9 @@ void CTensorMath<type_t>::ConcatecationZ(CTensor<type_t> &cTensor_Output,const C
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
 
+ /*
  uint32_t block_z=cTensor_Output.Size_X/thread.x;
  if (cTensor_Output.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Output.Size_Y/thread.y;
@@ -235,6 +237,8 @@ void CTensorMath<type_t>::ConcatecationZ(CTensor<type_t> &cTensor_Output,const C
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDATensorConcatecationZFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_InputA,sTensorKernel_InputB);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -290,7 +294,8 @@ void CTensorMath<type_t>::SplitZ(CTensor<type_t> &cTensor_OutputA,CTensor<type_t
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Input);
+/*
  uint32_t block_z=cTensor_OutputA.Size_X/thread.x;
  if (cTensor_OutputA.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_OutputA.Size_Y/thread.y;
@@ -301,6 +306,8 @@ void CTensorMath<type_t>::SplitZ(CTensor<type_t> &cTensor_OutputA,CTensor<type_t
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDATensorSplitZFunction<type_t><<<blocks,thread>>>(sTensorKernel_OutputA,sTensorKernel_OutputB,sTensorKernel_Input);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -349,7 +356,8 @@ void CTensorMath<type_t>::Fill(CTensor<type_t> &cTensor_Output,type_t value)
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
  uint32_t block_z=cTensor_Output.Size_X/thread.x;
  if (cTensor_Output.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Output.Size_Y/thread.y;
@@ -360,6 +368,8 @@ void CTensorMath<type_t>::Fill(CTensor<type_t> &cTensor_Output,type_t value)
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDATensorFillFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,value);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -404,7 +414,7 @@ __global__ void CUDATensorInvTensorFunction(STensorKernel<type_t> tensor_output,
 template<class type_t>
 void CTensorMath<type_t>::Inv(CTensor<type_t> &cTensor_Output,const CTensor<type_t> &cTensor_Input)
 {
- if (cTensor_Input.Size_X!=cTensor_Output.Size_X || cTensor_Input.Size_Y!=cTensor_Output.Size_Y || cTensor_Input.Size_Z!=cTensor_Output.Size_Z)
+ if (cTensor_Input.Size_X!=cTensor_Output.Size_X || cTensor_Input.Size_Y!=cTensor_Output.Size_Y || cTensor_Input.Size_Z!=cTensor_Output.Size_Z || cTensor_Input.Size_W!=cTensor_Output.Size_W)
  {
   throw "CTensor::Inv: Размерности тензоров не совпадают!";
  }
@@ -416,7 +426,8 @@ void CTensorMath<type_t>::Inv(CTensor<type_t> &cTensor_Output,const CTensor<type
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
  uint32_t block_z=cTensor_Input.Size_X/thread.x;
  if (cTensor_Input.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Input.Size_Y/thread.y;
@@ -427,6 +438,8 @@ void CTensorMath<type_t>::Inv(CTensor<type_t> &cTensor_Output,const CTensor<type
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDATensorInvTensorFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -470,8 +483,8 @@ __global__ void CUDATensorDivTensorFunction(STensorKernel<type_t> tensor_output,
 template<class type_t>
 void CTensorMath<type_t>::Div(CTensor<type_t> &cTensor_Output,const CTensor<type_t> &cTensor_Left,const CTensor<type_t> &cTensor_Right,type_t left_scale,type_t right_scale)
 {
- if (cTensor_Left.Size_X!=cTensor_Right.Size_X || cTensor_Left.Size_Y!=cTensor_Right.Size_Y || cTensor_Left.Size_Z!=cTensor_Right.Size_Z ||
-     cTensor_Output.Size_X!=cTensor_Right.Size_X || cTensor_Output.Size_Y!=cTensor_Right.Size_Y || cTensor_Output.Size_Z!=cTensor_Right.Size_Z)
+ if (cTensor_Left.Size_X!=cTensor_Right.Size_X || cTensor_Left.Size_Y!=cTensor_Right.Size_Y || cTensor_Left.Size_Z!=cTensor_Right.Size_Z || cTensor_Left.Size_W!=cTensor_Right.Size_W ||
+     cTensor_Output.Size_X!=cTensor_Right.Size_X || cTensor_Output.Size_Y!=cTensor_Right.Size_Y || cTensor_Output.Size_Z!=cTensor_Right.Size_Z || cTensor_Output.Size_W!=cTensor_Right.Size_W)
  {
   throw "CTensor::Div: Размерности тензоров не совпадают!";
  }
@@ -485,7 +498,8 @@ void CTensorMath<type_t>::Div(CTensor<type_t> &cTensor_Output,const CTensor<type
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
  uint32_t block_z=cTensor_Left.Size_X/thread.x;
  if (cTensor_Left.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Left.Size_Y/thread.y;
@@ -496,6 +510,7 @@ void CTensorMath<type_t>::Div(CTensor<type_t> &cTensor_Output,const CTensor<type
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
  CUDATensorDivTensorFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Left,sTensorKernel_Right,left_scale,right_scale);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -539,8 +554,8 @@ __global__ void CUDATensorAddTensorFunction(STensorKernel<type_t> tensor_output,
 template<class type_t>
 void CTensorMath<type_t>::Add(CTensor<type_t> &cTensor_Output,const CTensor<type_t> &cTensor_Left,const CTensor<type_t> &cTensor_Right,type_t left_scale,type_t right_scale)
 {
- if (cTensor_Left.Size_X!=cTensor_Right.Size_X || cTensor_Left.Size_Y!=cTensor_Right.Size_Y || cTensor_Left.Size_Z!=cTensor_Right.Size_Z ||
-     cTensor_Output.Size_X!=cTensor_Right.Size_X || cTensor_Output.Size_Y!=cTensor_Right.Size_Y || cTensor_Output.Size_Z!=cTensor_Right.Size_Z)
+ if (cTensor_Left.Size_X!=cTensor_Right.Size_X || cTensor_Left.Size_Y!=cTensor_Right.Size_Y || cTensor_Left.Size_Z!=cTensor_Right.Size_Z || cTensor_Left.Size_W!=cTensor_Right.Size_W ||
+     cTensor_Output.Size_X!=cTensor_Right.Size_X || cTensor_Output.Size_Y!=cTensor_Right.Size_Y || cTensor_Output.Size_Z!=cTensor_Right.Size_Z || cTensor_Output.Size_W!=cTensor_Right.Size_W)
  {
   throw "CTensor::Add: Размерности тензоров не совпадают!";
  }
@@ -553,7 +568,8 @@ void CTensorMath<type_t>::Add(CTensor<type_t> &cTensor_Output,const CTensor<type
  STensorKernel<type_t> sTensorKernel_Right(cTensor_Right);
 
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
  uint32_t block_z=sTensorKernel_Output.Size_X/thread.x;
  if (sTensorKernel_Output.Size_X%thread.x) block_z++;
  uint32_t block_y=sTensorKernel_Output.Size_Y/thread.y;
@@ -564,7 +580,7 @@ void CTensorMath<type_t>::Add(CTensor<type_t> &cTensor_Output,const CTensor<type
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
-
+*/
 
  CUDATensorAddTensorFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Left,sTensorKernel_Right,left_scale,right_scale);
  HANDLE_ERROR(cudaGetLastError());
@@ -608,7 +624,7 @@ __global__ void CUDATensorAddValueTensorFunction(STensorKernel<type_t> tensor_ou
 template<class type_t>
 void CTensorMath<type_t>::AddValue(CTensor<type_t> &cTensor_Output,const CTensor<type_t> &cTensor_Input,type_t tensor_scale,type_t value)
 {
- if (cTensor_Input.Size_X!=cTensor_Output.Size_X || cTensor_Input.Size_Y!=cTensor_Output.Size_Y || cTensor_Input.Size_Z!=cTensor_Output.Size_Z)
+ if (cTensor_Input.Size_X!=cTensor_Output.Size_X || cTensor_Input.Size_Y!=cTensor_Output.Size_Y || cTensor_Input.Size_Z!=cTensor_Output.Size_Z || cTensor_Input.Size_W!=cTensor_Output.Size_W)
  {
   throw "CTensor::AddValue: Размерности тензоров не совпадают!";
  }
@@ -620,7 +636,8 @@ void CTensorMath<type_t>::AddValue(CTensor<type_t> &cTensor_Output,const CTensor
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
  uint32_t block_z=cTensor_Input.Size_X/thread.x;
  if (cTensor_Input.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Input.Size_Y/thread.y;
@@ -631,6 +648,8 @@ void CTensorMath<type_t>::AddValue(CTensor<type_t> &cTensor_Output,const CTensor
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDATensorAddValueTensorFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input,tensor_scale,value);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -644,8 +663,8 @@ void CTensorMath<type_t>::AddValue(CTensor<type_t> &cTensor_Output,const CTensor
 template<class type_t>
 void CTensorMath<type_t>::Sub(CTensor<type_t> &cTensor_Output,const CTensor<type_t> &cTensor_Left,const CTensor<type_t> &cTensor_Right,type_t left_scale,type_t right_scale)
 {
- if (cTensor_Left.Size_X!=cTensor_Right.Size_X || cTensor_Left.Size_Y!=cTensor_Right.Size_Y || cTensor_Left.Size_Z!=cTensor_Right.Size_Z ||
-     cTensor_Output.Size_X!=cTensor_Right.Size_X || cTensor_Output.Size_Y!=cTensor_Right.Size_Y || cTensor_Output.Size_Z!=cTensor_Right.Size_Z)
+ if (cTensor_Left.Size_X!=cTensor_Right.Size_X || cTensor_Left.Size_Y!=cTensor_Right.Size_Y || cTensor_Left.Size_Z!=cTensor_Right.Size_Z || cTensor_Left.Size_W!=cTensor_Right.Size_W ||
+     cTensor_Output.Size_X!=cTensor_Right.Size_X || cTensor_Output.Size_Y!=cTensor_Right.Size_Y || cTensor_Output.Size_Z!=cTensor_Right.Size_Z || cTensor_Output.Size_W!=cTensor_Right.Size_W)
  {
   throw "CTensor::Sub: Размерности тензоров не совпадают!";
  }
@@ -660,7 +679,8 @@ void CTensorMath<type_t>::Sub(CTensor<type_t> &cTensor_Output,const CTensor<type
  //запускаем процесс
 
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
  uint32_t block_z=cTensor_Left.Size_X/thread.x;
  if (cTensor_Left.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Left.Size_Y/thread.y;
@@ -671,6 +691,8 @@ void CTensorMath<type_t>::Sub(CTensor<type_t> &cTensor_Output,const CTensor<type
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDATensorAddTensorFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Left,sTensorKernel_Right,left_scale,-right_scale);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -684,7 +706,7 @@ void CTensorMath<type_t>::Sub(CTensor<type_t> &cTensor_Output,const CTensor<type
 template<class type_t>
 void CTensorMath<type_t>::SubValue(CTensor<type_t> &cTensor_Output,const CTensor<type_t> &cTensor_Input,type_t tensor_scale,type_t value)
 {
- if (cTensor_Input.Size_X!=cTensor_Output.Size_X || cTensor_Input.Size_Y!=cTensor_Output.Size_Y || cTensor_Input.Size_Z!=cTensor_Output.Size_Z)
+ if (cTensor_Input.Size_X!=cTensor_Output.Size_X || cTensor_Input.Size_Y!=cTensor_Output.Size_Y || cTensor_Input.Size_Z!=cTensor_Output.Size_Z || cTensor_Input.Size_W!=cTensor_Output.Size_W)
  {
   throw "CTensor::SubValue: Размерности тензоров не совпадают!";
  }
@@ -696,7 +718,8 @@ void CTensorMath<type_t>::SubValue(CTensor<type_t> &cTensor_Output,const CTensor
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
  uint32_t block_z=cTensor_Input.Size_X/thread.x;
  if (cTensor_Input.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Input.Size_Y/thread.y;
@@ -707,6 +730,8 @@ void CTensorMath<type_t>::SubValue(CTensor<type_t> &cTensor_Output,const CTensor
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDATensorAddValueTensorFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input,tensor_scale,-value);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -751,7 +776,7 @@ __global__ void CUDATensorSetTensorFunction(STensorKernel<type_t> tensor_output,
 template<class type_t>
 void CTensorMath<type_t>::Set(CTensor<type_t> &cTensor_Output,const CTensor<type_t> &cTensor_Input,type_t scale,type_t add_value)
 {
- if (cTensor_Input.Size_X!=cTensor_Output.Size_X || cTensor_Input.Size_Y!=cTensor_Output.Size_Y || cTensor_Input.Size_Z!=cTensor_Output.Size_Z)
+ if (cTensor_Input.Size_X!=cTensor_Output.Size_X || cTensor_Input.Size_Y!=cTensor_Output.Size_Y || cTensor_Input.Size_Z!=cTensor_Output.Size_Z || cTensor_Input.Size_W!=cTensor_Output.Size_W)
  {
   throw "CTensor::Set: Размерности тензоров не совпадают!";
  }
@@ -764,7 +789,8 @@ void CTensorMath<type_t>::Set(CTensor<type_t> &cTensor_Output,const CTensor<type
  //запускаем процесс
 
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
  uint32_t block_z=cTensor_Input.Size_X/thread.x;
  if (cTensor_Input.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Input.Size_Y/thread.y;
@@ -775,6 +801,8 @@ void CTensorMath<type_t>::Set(CTensor<type_t> &cTensor_Output,const CTensor<type
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDATensorSetTensorFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input,scale,add_value);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -819,7 +847,7 @@ __global__ void CUDATensorPow2TensorFunction(STensorKernel<type_t> tensor_output
 template<class type_t>
 void CTensorMath<type_t>::Pow2(CTensor<type_t> &cTensor_Output,const CTensor<type_t> &cTensor_Input,type_t scale)
 {
- if (cTensor_Input.Size_X!=cTensor_Output.Size_X || cTensor_Input.Size_Y!=cTensor_Output.Size_Y || cTensor_Input.Size_Z!=cTensor_Output.Size_Z)
+ if (cTensor_Input.Size_X!=cTensor_Output.Size_X || cTensor_Input.Size_Y!=cTensor_Output.Size_Y || cTensor_Input.Size_Z!=cTensor_Output.Size_Z || cTensor_Input.Size_W!=cTensor_Output.Size_W)
  {
   throw "CTensor::Pow2: Размерности тензоров не совпадают!";
  }
@@ -831,7 +859,8 @@ void CTensorMath<type_t>::Pow2(CTensor<type_t> &cTensor_Output,const CTensor<typ
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
  uint32_t block_z=cTensor_Input.Size_X/thread.x;
  if (cTensor_Input.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Input.Size_Y/thread.y;
@@ -842,6 +871,7 @@ void CTensorMath<type_t>::Pow2(CTensor<type_t> &cTensor_Output,const CTensor<typ
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
  CUDATensorPow2TensorFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input,scale);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -885,7 +915,7 @@ __global__ void CUDATensorSQRTTensorFunction(STensorKernel<type_t> tensor_output
 template<class type_t>
 void CTensorMath<type_t>::SQRT(CTensor<type_t> &cTensor_Output,const CTensor<type_t> &cTensor_Input,type_t scale,type_t add_sqrt_value)
 {
- if (cTensor_Input.Size_X!=cTensor_Output.Size_X || cTensor_Input.Size_Y!=cTensor_Output.Size_Y || cTensor_Input.Size_Z!=cTensor_Output.Size_Z)
+ if (cTensor_Input.Size_X!=cTensor_Output.Size_X || cTensor_Input.Size_Y!=cTensor_Output.Size_Y || cTensor_Input.Size_Z!=cTensor_Output.Size_Z || cTensor_Input.Size_W!=cTensor_Output.Size_W)
  {
   throw "CTensor::SQRT: Размерности тензоров не совпадают!";
  }
@@ -897,7 +927,8 @@ void CTensorMath<type_t>::SQRT(CTensor<type_t> &cTensor_Output,const CTensor<typ
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
  uint32_t block_z=cTensor_Input.Size_X/thread.x;
  if (cTensor_Input.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Input.Size_Y/thread.y;
@@ -908,6 +939,8 @@ void CTensorMath<type_t>::SQRT(CTensor<type_t> &cTensor_Output,const CTensor<typ
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDATensorSQRTTensorFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input,scale,add_sqrt_value);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -963,7 +996,8 @@ void CTensorMath<type_t>::AddBias(CTensor<type_t> &cTensor_Working,const CTensor
  //запускаем процесс
 
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Working);
+/*
  uint32_t block_z=cTensor_Working.Size_X/thread.x;
  if (cTensor_Working.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Working.Size_Y/thread.y;
@@ -974,6 +1008,7 @@ void CTensorMath<type_t>::AddBias(CTensor<type_t> &cTensor_Working,const CTensor
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
  CUDATensorAddBiasFunction<type_t><<<blocks,thread>>>(sTensorKernel_Working,sTensorKernel_Bias);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -1036,7 +1071,7 @@ void CTensorMath<type_t>::AddToXY(CTensor<type_t> &cTensor_Output,CTensor<type_t
  //запускаем процесс
  dim3 thread(1,1,1);
 
- dim3 blocks(cTensor_Input.Size_W,cTensor_Input.Size_Z);
+ dim3 blocks(cTensor_Output.Size_W,cTensor_Output.Size_Z);
 
  CUDATensorAddToXYTensorFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input,sTensorKernel_UnitWZ,scale_input,scale_unit_wz);
  HANDLE_ERROR(cudaGetLastError());
@@ -1092,7 +1127,7 @@ void CTensorMath<type_t>::LayerAddX(CTensor<type_t> &cTensor_Output,CTensor<type
  //запускаем процесс
  dim3 thread(1,1,1);
 
- dim3 blocks(cTensor_Input.Size_W,cTensor_Input.Size_Z,cTensor_Input.Size_Y);
+ dim3 blocks(cTensor_Output.Size_W,cTensor_Output.Size_Z,cTensor_Output.Size_Y);
 
  CUDATensorLayerAddXTensorFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input,sTensorKernel_ValueX);
  HANDLE_ERROR(cudaGetLastError());
@@ -1144,7 +1179,8 @@ void CTensorMath<type_t>::SubTensor(CTensor<type_t> &cTensor_Output,const CTenso
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+ /*
  uint32_t block_z=cTensor_Output.Size_X/thread.x;
  if (cTensor_Output.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Output.Size_Y/thread.y;
@@ -1155,6 +1191,8 @@ void CTensorMath<type_t>::SubTensor(CTensor<type_t> &cTensor_Output,const CTenso
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDATensorSubTensorFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input,w,z,y,x);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -1260,7 +1298,7 @@ __global__ void CUDATensorMulValueFunction(STensorKernel<type_t> tensor_output,S
 template<class type_t>
 void CTensorMath<type_t>::Mul(CTensor<type_t> &cTensor_Output,const CTensor<type_t> &cTensor_Left,const type_t &value_right)
 {
- if (cTensor_Output.Size_X!=cTensor_Left.Size_X || cTensor_Output.Size_Y!=cTensor_Left.Size_Y || cTensor_Output.Size_Z!=cTensor_Left.Size_Z)
+ if (cTensor_Output.Size_X!=cTensor_Left.Size_X || cTensor_Output.Size_Y!=cTensor_Left.Size_Y || cTensor_Output.Size_Z!=cTensor_Left.Size_Z || cTensor_Output.Size_W!=cTensor_Left.Size_W)
  {
   throw "CTensor::Mul: Размерности тензоров не совпадают!";
  }
@@ -1272,17 +1310,20 @@ void CTensorMath<type_t>::Mul(CTensor<type_t> &cTensor_Output,const CTensor<type
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
- uint32_t block_z=cTensor_Left.Size_X/thread.x;
- if (cTensor_Left.Size_X%thread.x) block_z++;
- uint32_t block_y=cTensor_Left.Size_Y/thread.y;
- if (cTensor_Left.Size_Y%thread.y) block_y++;
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
+ uint32_t block_z=cTensor_Output.Size_X/thread.x;
+ if (cTensor_Output.Size_X%thread.x) block_z++;
+ uint32_t block_y=cTensor_Output.Size_Y/thread.y;
+ if (cTensor_Output.Size_Y%thread.y) block_y++;
  uint32_t block_x=cTensor_Output.Size_Z*cTensor_Output.Size_W;
 
  dim3 blocks(block_x,block_y,block_z);
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDATensorMulValueFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input,value_right);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -1295,7 +1336,7 @@ void CTensorMath<type_t>::Mul(CTensor<type_t> &cTensor_Output,const CTensor<type
 template<class type_t>
 void CTensorMath<type_t>::Mul(CTensor<type_t> &cTensor_Output,const type_t &value_left,const CTensor<type_t> &cTensor_Right)
 {
- if (cTensor_Output.Size_X!=cTensor_Right.Size_X || cTensor_Output.Size_Y!=cTensor_Right.Size_Y || cTensor_Output.Size_Z!=cTensor_Right.Size_Z)
+ if (cTensor_Output.Size_X!=cTensor_Right.Size_X || cTensor_Output.Size_Y!=cTensor_Right.Size_Y || cTensor_Output.Size_Z!=cTensor_Right.Size_Z || cTensor_Output.Size_W!=cTensor_Right.Size_W)
  {
   throw "CTensor::Mul: Размерности тензоров не совпадают!";
  }
@@ -1308,7 +1349,8 @@ void CTensorMath<type_t>::Mul(CTensor<type_t> &cTensor_Output,const type_t &valu
  //запускаем процесс
 
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
  uint32_t block_z=cTensor_Right.Size_X/thread.x;
  if (cTensor_Right.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Right.Size_Y/thread.y;
@@ -1319,6 +1361,8 @@ void CTensorMath<type_t>::Mul(CTensor<type_t> &cTensor_Output,const type_t &valu
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDATensorMulValueFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input,value_left);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -1364,8 +1408,8 @@ __global__ void CUDATensorItemProductionFunction(STensorKernel<type_t> tensor_ou
 template<class type_t>
 void CTensorMath<type_t>::TensorItemProduction(CTensor<type_t> &cTensor_Output,CTensor<type_t> &cTensor_Left,CTensor<type_t> &cTensor_Right)
 {
- if (cTensor_Right.Size_X!=cTensor_Left.Size_X || cTensor_Right.Size_Y!=cTensor_Left.Size_Y || cTensor_Right.Size_Z!=cTensor_Left.Size_Z) throw("Ошибка поэлементного умножения тензора на тензор");
- if (cTensor_Right.Size_X!=cTensor_Output.Size_X || cTensor_Right.Size_Y!=cTensor_Output.Size_Y || cTensor_Right.Size_Z!=cTensor_Output.Size_Z) throw("Ошибка поэлементного умножения тензора на тензор");
+ if (cTensor_Right.Size_X!=cTensor_Left.Size_X || cTensor_Right.Size_Y!=cTensor_Left.Size_Y || cTensor_Right.Size_Z!=cTensor_Left.Size_Z || cTensor_Right.Size_W!=cTensor_Left.Size_W) throw("Ошибка поэлементного умножения тензора на тензор");
+ if (cTensor_Right.Size_X!=cTensor_Output.Size_X || cTensor_Right.Size_Y!=cTensor_Output.Size_Y || cTensor_Right.Size_Z!=cTensor_Output.Size_Z || cTensor_Right.Size_W!=cTensor_Output.Size_W) throw("Ошибка поэлементного умножения тензора на тензор");
 
  //копируем данные на устройство
  cTensor_Left.CopyToDevice();
@@ -1379,7 +1423,8 @@ void CTensorMath<type_t>::TensorItemProduction(CTensor<type_t> &cTensor_Output,C
  //для каждого из этих элементов запускаем по нити (всего TILE_BLOCK_SIZExTILE_BLOCK_SIZE нитей)
 
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
  uint32_t block_z=cTensor_Right.Size_X/thread.x;
  if (cTensor_Right.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Left.Size_Y/thread.y;
@@ -1390,6 +1435,7 @@ void CTensorMath<type_t>::TensorItemProduction(CTensor<type_t> &cTensor_Output,C
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
  CUDATensorItemProductionFunction<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Left,sTensorKernel_Right);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());

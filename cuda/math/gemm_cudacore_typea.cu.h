@@ -135,6 +135,8 @@ namespace NSCUDACoreTypeA
 
   dim3 thread(TENSOR_MUL_TILE_BLOCK_SIZE*TENSOR_MUL_TILE_SIZE_SCALE,TENSOR_MUL_TILE_BLOCK_SIZE*TENSOR_MUL_TILE_SIZE_SCALE);
 
+
+  //TODO: заменить на dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
   uint32_t block_x=sTensorKernel_Output.Size_X/thread.x;
   if (sTensorKernel_Output.Size_X%thread.x) block_x++;
   uint32_t block_y=sTensorKernel_Output.Size_Y/thread.y;

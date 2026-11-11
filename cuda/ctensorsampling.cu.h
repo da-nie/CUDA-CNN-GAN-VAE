@@ -134,7 +134,8 @@ void CTensorSampling<type_t>::UpSampling(CTensor<type_t> &cTensor_Output,const C
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+ /*
  uint32_t block_z=cTensor_Output.Size_X/thread.x;
  if (cTensor_Output.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Output.Size_Y/thread.y;
@@ -145,6 +146,7 @@ void CTensorSampling<type_t>::UpSampling(CTensor<type_t> &cTensor_Output,const C
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
  CUDAUpSamplingTensor<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input,upsampling_x,upsampling_y);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -214,7 +216,8 @@ void CTensorSampling<type_t>::DownSampling(CTensor<type_t> &cTensor_Output,const
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
  uint32_t block_z=cTensor_Output.Size_X/thread.x;
  if (cTensor_Output.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Output.Size_Y/thread.y;
@@ -225,6 +228,7 @@ void CTensorSampling<type_t>::DownSampling(CTensor<type_t> &cTensor_Output,const
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
  CUDADownSamplingTensor<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input,downsampling_x,downsampling_y);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());

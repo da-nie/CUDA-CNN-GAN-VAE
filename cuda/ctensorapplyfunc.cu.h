@@ -275,6 +275,9 @@ static void BlockInitFunction(dim3 &thread,dim3 &blocks,const CTensor<type_t> &c
  }
 
  thread=dim3(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
+ blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
+
 
  uint32_t block_z=cTensor_Output.GetSizeX()/thread.x;
  if (cTensor_Output.GetSizeX()%thread.x) block_z++;
@@ -287,6 +290,7 @@ static void BlockInitFunction(dim3 &thread,dim3 &blocks,const CTensor<type_t> &c
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
 }
 
 

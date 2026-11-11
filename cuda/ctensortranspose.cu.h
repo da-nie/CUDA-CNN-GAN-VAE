@@ -118,7 +118,8 @@ void CTensorTranspose<type_t>::Transpose(CTensor<type_t> &cTensor_Output,const C
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+/*
  uint32_t block_z=cTensor_Input.Size_X/thread.x;
  if (cTensor_Input.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Input.Size_Y/thread.y;
@@ -129,6 +130,7 @@ void CTensorTranspose<type_t>::Transpose(CTensor<type_t> &cTensor_Output,const C
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
  CUDATranspose<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -191,7 +193,9 @@ void CTensorTranspose<type_t>::TransposeZX(CTensor<type_t> &cTensor_Output,const
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
 
+ /*
  uint32_t block_z=cTensor_Input.Size_X/thread.x;
  if (cTensor_Input.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Input.Size_Y/thread.y;
@@ -202,6 +206,8 @@ void CTensorTranspose<type_t>::TransposeZX(CTensor<type_t> &cTensor_Output,const
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDATransposeZX<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -252,7 +258,8 @@ void CTensorTranspose<type_t>::TransposeYX(CTensor<type_t> &cTensor_Output,const
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Input);
+/*
  uint32_t block_z=cTensor_Input.Size_X/thread.x;
  if (cTensor_Input.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Input.Size_Y/thread.y;
@@ -263,6 +270,8 @@ void CTensorTranspose<type_t>::TransposeYX(CTensor<type_t> &cTensor_Output,const
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDATransposeYX<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());

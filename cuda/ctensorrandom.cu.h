@@ -118,7 +118,8 @@ void CTensorRandom<type_t>::CreateDropOutMatrix(CTensor<type_t> &cTensor_Output,
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+ /*
  uint32_t block_z=cTensor_Output.Size_X/thread.x;
  if (cTensor_Output.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Output.Size_Y/thread.y;
@@ -129,6 +130,7 @@ void CTensorRandom<type_t>::CreateDropOutMatrix(CTensor<type_t> &cTensor_Output,
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
 
  CUDADropOut<type_t><<<blocks,thread>>>(sTensorKernel_Output,rand(),drop_out);
  HANDLE_ERROR(cudaGetLastError());
@@ -174,7 +176,8 @@ void CTensorRandom<type_t>::SetNormalNoise(CTensor<type_t> &cTensor_Output)
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Output);
+ /*
  uint32_t block_z=cTensor_Output.Size_X/thread.x;
  if (cTensor_Output.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Output.Size_Y/thread.y;
@@ -185,7 +188,7 @@ void CTensorRandom<type_t>::SetNormalNoise(CTensor<type_t> &cTensor_Output)
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
-
+*/
  CUDASetNormalNoise<type_t><<<blocks,thread>>>(sTensorKernel_Output,rand());
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -265,7 +268,8 @@ void CTensorRandom<type_t>::GetNoiseImageAndNoise(CTensor<type_t> &cTensor_Noisy
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Noise);
+ /*
  uint32_t block_z=cTensor_Noise.Size_X/thread.x;
  if (cTensor_Noise.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Noise.Size_Y/thread.y;
@@ -276,7 +280,7 @@ void CTensorRandom<type_t>::GetNoiseImageAndNoise(CTensor<type_t> &cTensor_Noisy
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
-
+*/
  CUDAGetNoiseImageAndNoise<type_t><<<blocks,thread>>>(sTensorKernel_NoisyImage,sTensorKernel_Noise,sTensorKernel_Image,sTensorKernel_SqrtAlphaBar,sTensorKernel_SqrtOneMinusAlphaBar,rand());
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());

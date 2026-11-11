@@ -124,7 +124,9 @@ void CTensorAttention<type_t>::SplitKQVTensor(CTensor<type_t> &cTensor_Q,CTensor
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_K);
 
+/*
  uint32_t block_z=cTensor_K.Size_X/thread.x;
  if (cTensor_K.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_K.Size_Y/thread.y;
@@ -135,6 +137,8 @@ void CTensorAttention<type_t>::SplitKQVTensor(CTensor<type_t> &cTensor_Q,CTensor
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDATensorSplitQKVTensorFunction<type_t><<<blocks,thread>>>(sTensorKernel_Q,sTensorKernel_K,sTensorKernel_V,sTensorKernel_QKV,num_total_tokens,head_dim,arch_dim,q_split_index,k_split_index,v_split_index);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -180,7 +184,8 @@ void CTensorAttention<type_t>::SetCausalMask(CTensor<type_t> &cTensor)
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor);
+/*
  uint32_t block_z=cTensor.Size_X/thread.x;
  if (cTensor.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor.Size_Y/thread.y;
@@ -191,6 +196,8 @@ void CTensorAttention<type_t>::SetCausalMask(CTensor<type_t> &cTensor)
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDASetCausalMask<type_t><<<blocks,thread>>>(sTensorKernel);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -243,7 +250,8 @@ void CTensorAttention<type_t>::AttentionUnion(CTensor<type_t> &cTensor_Output,co
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_Input);
+ /*
  uint32_t block_z=cTensor_Input.Size_X/thread.x;
  if (cTensor_Input.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_Input.Size_Y/thread.y;
@@ -254,6 +262,8 @@ void CTensorAttention<type_t>::AttentionUnion(CTensor<type_t> &cTensor_Output,co
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDAAttentionUnion<type_t><<<blocks,thread>>>(sTensorKernel_Output,sTensorKernel_Input);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
@@ -382,7 +392,8 @@ void CTensorAttention<type_t>::AttentionBackward_dQ_dK_dV(CTensor<type_t> &cTens
 
  //запускаем процесс
  dim3 thread(CTensorMath<type_t>::TILE_BLOCK_SIZE,CTensorMath<type_t>::TILE_BLOCK_SIZE);
-
+ dim3 blocks=CTensorMath<type_t>::GetBlockXYZForThreadXY(thread,cTensor_dQh);
+/*
  uint32_t block_z=cTensor_dQh.Size_X/thread.x;
  if (cTensor_dQh.Size_X%thread.x) block_z++;
  uint32_t block_y=cTensor_dQh.Size_Y/thread.y;
@@ -393,6 +404,8 @@ void CTensorAttention<type_t>::AttentionBackward_dQ_dK_dV(CTensor<type_t> &cTens
  if (blocks.x==0) blocks.x=1;
  if (blocks.y==0) blocks.y=1;
  if (blocks.z==0) blocks.z=1;
+ */
+
  CUDAAttentionBackward_dQ_dK_dV<type_t><<<blocks,thread>>>(sTensorKernel_dQ,sTensorKernel_dQ,sTensorKernel_dK,sTensorKernel_dKh,sTensorKernel_dV,sTensorKernel_dVh);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
