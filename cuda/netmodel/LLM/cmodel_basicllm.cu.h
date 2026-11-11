@@ -62,7 +62,7 @@ class CModelBasicLLM
   //-структуры------------------------------------------------------------------------------------------
   //-константы------------------------------------------------------------------------------------------
   static const int32_t MAX_SEQ_LEN=1024; //Максимальная длина контекста архитектуры (менять нельзя, ограничено wpe_)
-  static const int32_t MODEL_SCALE=1;//0 - 124M, 1 - 355M, 2 - 774M, 3 - 1558M
+  static const int32_t MODEL_SCALE=3;//0 - 124M, 1 - 355M, 2 - 774M, 3 - 1558M
   static const int32_t ARCH_NHEAD=(MODEL_SCALE==3)?25:(12+4*MODEL_SCALE);
   static const int32_t HEAD_DIM=64;
   static const int32_t ARCH_DIM=ARCH_NHEAD*HEAD_DIM;   //768
@@ -145,7 +145,7 @@ void CModelBasicLLM<type_t>::LoadNet(void)
  if (file!=NULL)
  {
   fclose(file);
-  std::unique_ptr<IDataStream> iDataStream_Disc_Ptr(IDataStream::CreateNewDataStreamFile("llm_neuronet_355.net",false));
+  std::unique_ptr<IDataStream> iDataStream_Disc_Ptr(IDataStream::CreateNewDataStreamFile("llm_neuronet_1558.net",false));
   LoadNetLayers(iDataStream_Disc_Ptr.get(),LLMNet);
   SYSTEM::PutMessageToConsole("Сеть LLM модели загружена.");
  }
@@ -157,7 +157,7 @@ void CModelBasicLLM<type_t>::LoadNet(void)
 template<class type_t>
 void CModelBasicLLM<type_t>::SaveNet(void)
 {
- std::unique_ptr<IDataStream> iDataStream_Disc_Ptr(IDataStream::CreateNewDataStreamFile("llm_neuronet_355.net",true));
+ std::unique_ptr<IDataStream> iDataStream_Disc_Ptr(IDataStream::CreateNewDataStreamFile("llm_neuronet_1558.net",true));
  SaveNetLayers(iDataStream_Disc_Ptr.get(),LLMNet);
 }
 //----------------------------------------------------------------------------------------------------

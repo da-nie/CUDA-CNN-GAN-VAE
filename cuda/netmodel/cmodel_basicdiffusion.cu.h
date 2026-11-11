@@ -369,149 +369,129 @@ void CModelBasicDiffusion<type_t>::TrainingDiffusionNet(uint32_t mini_batch_inde
 template<class type_t>
 void CModelBasicDiffusion<type_t>::SaveRandomImageDDIM(int32_t step_counter)
 {
-    // ---- 1. Задаём начальный шум x_T ~ N(0, I) ----
-    GetNoiseTensor(DiffusionNet[0]->GetOutputTensor());
+ // ---- 1. Задаём начальный шум x_T ~ N(0, I) ----
+ GetNoiseTensor(DiffusionNet[0]->GetOutputTensor());
+ // Диагностика стартового состояния (можно убрать после отладки)
+ SaveImage(DiffusionNet[0]->GetOutputTensor(),"Test/ddim_start.tga",0,IMAGE_WIDTH,IMAGE_HEIGHT,IMAGE_DEPTH);
 
-    // Диагностика стартового состояния (можно убрать после отладки)
-    SaveImage(DiffusionNet[0]->GetOutputTensor(),
-              "Test/ddim_start.tga", 0, IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_DEPTH);
+ // ---- 2. Переключаем сеть в режим инференса ----
+ for (uint32_t layer = 0; layer < DiffusionNet.size(); layer++)
+ {
+  DiffusionNet[layer]->SetUseEMA(true);
+  DiffusionNet[layer]->SetInferenceMode(true);
+ }
+ step_counter=50;
+ // ---- 3. Вычисляем шаг пропуска между шагами t ----
+ // step_counter = 50 → step = 500/50 = 10 (50 вызовов сети)
+ int32_t step = std::max(1, (int32_t)(TIME_COUNTER / step_counter));
 
-    // ---- 2. Переключаем сеть в режим инференса ----
-    for (uint32_t layer = 0; layer < DiffusionNet.size(); layer++)
+ // ---- 4. Основной цикл сэмплинга от t = T-1 до t = 1 ----
+ int32_t t=TIME_COUNTER-1;
+ for(int32_t n=0;n<step_counter;n++,t-=step)
+ {
+  if (t<1) t=1;
+  // 4.1. Задаём номер шага всем слоям сети
+  for(uint32_t b=0;b<BATCH_SIZE;b++)
+  {
+   for (uint32_t layer=0;layer<DiffusionNet.size();layer++)
+   {
+    DiffusionNet[layer]->SetTimeStep(b,t);
+   }
+  }
+  // 4.2. Прямой проход сети
+  for (uint32_t layer=0;layer<DiffusionNet.size();layer++) DiffusionNet[layer]->Forward();
+  // 4.3. Достаём вход и предсказание шума
+  CTensor<type_t>& input_noise  = DiffusionNet[0]->GetOutputTensor();                      // x_t
+  CTensor<type_t>& output_noise = DiffusionNet[DiffusionNet.size() - 1]->GetOutputTensor(); // ε_θ
+
+  // 4.4. Коэффициенты для текущего и предыдущего шага
+  int32_t t_prev = std::max(0, t - step);
+  type_t alpha_bar_t    = sDiffusion.AlphaBar[t];
+  type_t alpha_bar_prev = (t_prev == 0) ? (type_t)1.0f : sDiffusion.AlphaBar[t_prev];
+
+  type_t sqrt_ab_t        = std::sqrt(std::max((type_t)1e-20f, alpha_bar_t));
+  type_t sqrt_ab_prev     = std::sqrt(alpha_bar_prev);
+  type_t sqrt_one_minus_t = std::sqrt(std::max((type_t)0.0f, (type_t)1.0f - alpha_bar_t));
+
+  // 4.5. Обновляем каждый пиксель x_t → x_{t-1}
+  for (uint32_t b = 0; b < BATCH_SIZE; b++)
+  {
+   for (uint32_t z = 0; z < input_noise.GetSizeZ(); z++)
+   {
+    for (uint32_t y = 0; y < input_noise.GetSizeY(); y++)
     {
-        DiffusionNet[layer]->SetUseEMA(true);
-        DiffusionNet[layer]->SetInferenceMode(true);
+     for (uint32_t x = 0; x < input_noise.GetSizeX(); x++)
+     {
+      type_t input  = input_noise.GetElement(b, z, y, x);   // x_t
+      type_t output = output_noise.GetElement(b, z, y, x);  // ε_θ
+
+      // --- Шаг 1: оценка чистого изображения x_0 ---
+      type_t x0_pred = (input - sqrt_one_minus_t * output) / sqrt_ab_t;
+
+      // --- Шаг 2: КЛИППИРОВАНИЕ x_0_pred ---
+      // Это критично: без clamp формула взрывается,
+      // потому что при ᾱ_t → 0 множитель 1/√ᾱ_t огромен.
+      if (x0_pred >  (type_t)1.0f) x0_pred =  (type_t)1.0f;
+      if (x0_pred < (type_t)-1.0f) x0_pred = (type_t)-1.0f;
+      if (!std::isfinite(x0_pred)) x0_pred = (type_t)0.0f; // защита от NaN
+
+      // --- Шаг 3: DDIM-обновление (η = 0, без стохастики) ---
+      // x_{t-1} = √ᾱ_{t-1}·x_0 + √(1−ᾱ_{t-1})·ε_θ
+      type_t prev = sqrt_ab_prev * x0_pred+std::sqrt(std::max((type_t)0.0f,(type_t)1.0f - alpha_bar_prev)) * output;
+      type_t bound=sqrt_ab_t*1.0f+sqrt_one_minus_t*4.0f;
+      type_t limit=bound*1.2f;
+
+      if (prev>limit) prev=limit;
+      if (prev<-limit) prev=--limit;
+
+      // Защита от NaN/Inf в результате
+      if (!std::isfinite(prev)) prev = (type_t)0.0f;
+      input_noise.SetElement(b, z, y, x, prev);
+     }
     }
+   }
+  }
+  // ---- 4.6. Диагностика промежуточных шагов ----
+  // (можно убрать после отладки; показывает, как x_t постепенно сходится)
+  //if (n % 50 == 0 || t == TIME_COUNTER - 1)
+  {
+   auto& x = DiffusionNet[0]->GetOutputTensor();
+   type_t mn = (type_t)1e30f, mx = (type_t)-1e30f;
+   type_t sum = 0, sum2 = 0;
+   uint64_t n = 0;
+   for (uint32_t b = 0; b < BATCH_SIZE; b++)
+    for (uint32_t z = 0; z < x.GetSizeZ(); z++)
+     for (uint32_t y = 0; y < x.GetSizeY(); y++)
+      for (uint32_t u = 0; u < x.GetSizeX(); u++)
+       {
+        type_t v = x.GetElement(b, z, y, u);
+        mn = std::min(mn, v);
+        mx = std::max(mx, v);
+        sum += v; sum2 += v * v; n++;
+       }
 
-    step_counter=50;
-
-    // ---- 3. Вычисляем шаг пропуска между шагами t ----
-    // step_counter = 50 → step = 500/50 = 10 (50 вызовов сети)
-    int32_t step = std::max(1, (int32_t)(TIME_COUNTER / step_counter));
-
-    // ---- 4. Основной цикл сэмплинга от t = T-1 до t = 1 ----
-    int32_t t=TIME_COUNTER-1;
-    for(int32_t n=0;n<step_counter;n++,t-=step)
-    {
-     if (t<1) t=1;
-        // 4.1. Задаём номер шага всем слоям сети
-        for (uint32_t b = 0; b < BATCH_SIZE; b++)
-            for (uint32_t layer = 0; layer < DiffusionNet.size(); layer++)
-                DiffusionNet[layer]->SetTimeStep(b, t);
-
-        // 4.2. Прямой проход сети
-        for (uint32_t layer = 0; layer < DiffusionNet.size(); layer++)
-            DiffusionNet[layer]->Forward();
-
-        // 4.3. Достаём вход и предсказание шума
-        CTensor<type_t>& input_noise  = DiffusionNet[0]->GetOutputTensor();                      // x_t
-        CTensor<type_t>& output_noise = DiffusionNet[DiffusionNet.size() - 1]->GetOutputTensor(); // ε_θ
-
-        // 4.4. Коэффициенты для текущего и предыдущего шага
-        int32_t t_prev = std::max(0, t - step);
-
-        type_t alpha_bar_t    = sDiffusion.AlphaBar[t];
-        type_t alpha_bar_prev = (t_prev == 0) ? (type_t)1.0f : sDiffusion.AlphaBar[t_prev];
-
-        type_t sqrt_ab_t        = std::sqrt(std::max((type_t)1e-20f, alpha_bar_t));
-        type_t sqrt_ab_prev     = std::sqrt(alpha_bar_prev);
-        type_t sqrt_one_minus_t = std::sqrt(std::max((type_t)0.0f, (type_t)1.0f - alpha_bar_t));
-
-        // 4.5. Обновляем каждый пиксель x_t → x_{t-1}
-        for (uint32_t b = 0; b < BATCH_SIZE; b++)
-        {
-            for (uint32_t z = 0; z < input_noise.GetSizeZ(); z++)
-            {
-                for (uint32_t y = 0; y < input_noise.GetSizeY(); y++)
-                {
-                    for (uint32_t x = 0; x < input_noise.GetSizeX(); x++)
-                    {
-                        type_t input  = input_noise.GetElement(b, z, y, x);   // x_t
-                        type_t output = output_noise.GetElement(b, z, y, x);  // ε_θ
-
-                        // --- Шаг 1: оценка чистого изображения x_0 ---
-                        type_t x0_pred = (input - sqrt_one_minus_t * output) / sqrt_ab_t;
-
-                        // --- Шаг 2: КЛИППИРОВАНИЕ x_0_pred ---
-                        // Это критично: без clamp формула взрывается,
-                        // потому что при ᾱ_t → 0 множитель 1/√ᾱ_t огромен.
-                        if (x0_pred >  (type_t)1.0f) x0_pred =  (type_t)1.0f;
-                        if (x0_pred < (type_t)-1.0f) x0_pred = (type_t)-1.0f;
-                        if (!std::isfinite(x0_pred)) x0_pred = (type_t)0.0f; // защита от NaN
-
-                        // --- Шаг 3: DDIM-обновление (η = 0, без стохастики) ---
-                        // x_{t-1} = √ᾱ_{t-1}·x_0 + √(1−ᾱ_{t-1})·ε_θ
-                        type_t prev = sqrt_ab_prev * x0_pred
-                                    + std::sqrt(std::max((type_t)0.0f,
-                                                         (type_t)1.0f - alpha_bar_prev)) * output;
-
-                        type_t bound=sqrt_ab_t*1.0f+sqrt_one_minus_t*4.0f;
-                        type_t limit=bound*1.2f;
-
-
-                        if (prev>limit) prev=limit;
-                        if (prev<-limit) prev=--limit;
-
-
-                        // Защита от NaN/Inf в результате
-                        if (!std::isfinite(prev)) prev = (type_t)0.0f;
-
-                        input_noise.SetElement(b, z, y, x, prev);
-                    }
-                }
-            }
-        }
-
-        // ---- 4.6. Диагностика промежуточных шагов ----
-        // (можно убрать после отладки; показывает, как x_t постепенно сходится)
-        //if (n % 50 == 0 || t == TIME_COUNTER - 1)
-        {
-            auto& x = DiffusionNet[0]->GetOutputTensor();
-            type_t mn = (type_t)1e30f, mx = (type_t)-1e30f;
-            type_t sum = 0, sum2 = 0;
-            uint64_t n = 0;
-            for (uint32_t b = 0; b < BATCH_SIZE; b++)
-                for (uint32_t z = 0; z < x.GetSizeZ(); z++)
-                    for (uint32_t y = 0; y < x.GetSizeY(); y++)
-                        for (uint32_t u = 0; u < x.GetSizeX(); u++)
-                        {
-                            type_t v = x.GetElement(b, z, y, u);
-                            mn = std::min(mn, v);
-                            mx = std::max(mx, v);
-                            sum += v; sum2 += v * v; n++;
-                        }
-            printf("DDIM t=%d  x range=[%.3f, %.3f]  mean=%.3f  var=%.3f\n",
-                   t, mn, mx, (double)sum / n,
-                   (double)sum2 / n - ((double)sum / n) * ((double)sum / n));
-
-            char str[256];
-            sprintf(str, "Test/ddim_t%03d.tga", t);
-            SaveImage(x, str, 0, IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_DEPTH);
-        }
-    }
-
-    // ---- 5. Сохраняем финальное изображение ----
-    cTensor_Image = DiffusionNet[0]->GetOutputTensor();
-
-    char str[STRING_BUFFER_SIZE];
-    static uint32_t counter = 0;
-    for (uint32_t n = 0; n < BATCH_SIZE; n++)
-    {
-        sprintf(str, "Test/test%05i-%03i.tga", (int)counter, (int)n);
-        SaveImage(cTensor_Image, str, n, IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_DEPTH);
-        if (n == 0)
-            SaveImage(cTensor_Image, "Test/test-current.tga", n,
-                      IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_DEPTH);
-    }
-
-    // ---- 6. Возвращаем режим обучения ----
-    for (uint32_t layer = 0; layer < DiffusionNet.size(); layer++)
-    {
-        DiffusionNet[layer]->SetUseEMA(false);
-        DiffusionNet[layer]->SetInferenceMode(false);
-    }
-
-    //throw("");
+   printf("DDIM t=%d  x range=[%.3f, %.3f]  mean=%.3f  var=%.3f\n",t, mn, mx, (double)sum / n,(double)sum2 / n - ((double)sum / n) * ((double)sum / n));
+   char str[256];
+   sprintf(str, "Test/ddim_t%03d.tga", t);
+   SaveImage(x, str, 0, IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_DEPTH);
+  }
+ }
+ // ---- 5. Сохраняем финальное изображение ----
+ cTensor_Image = DiffusionNet[0]->GetOutputTensor();
+ char str[STRING_BUFFER_SIZE];
+ static uint32_t counter = 0;
+ for (uint32_t n = 0; n < BATCH_SIZE; n++)
+ {
+  sprintf(str, "Test/test%05i-%03i.tga", (int)counter, (int)n);
+  SaveImage(cTensor_Image, str, n, IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_DEPTH);
+  if (n == 0) SaveImage(cTensor_Image, "Test/test-current.tga", n, IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_DEPTH);
+ }
+ // ---- 6. Возвращаем режим обучения ----
+ for (uint32_t layer = 0; layer < DiffusionNet.size(); layer++)
+ {
+  DiffusionNet[layer]->SetUseEMA(false);
+  DiffusionNet[layer]->SetInferenceMode(false);
+ }
 }
 
 /*
@@ -872,7 +852,7 @@ void CModelBasicDiffusion<type_t>::Training(void)
   if (Iteration%ITERATION_OF_SAVE_NET==0)
   {
    //DebugVarVsTime();
-   DebugVarVsTimeForImage();
+   //DebugVarVsTimeForImage();
    SYSTEM::PutMessageToConsole("Start save net.");
    SaveNet();
    SaveTrainingParam();

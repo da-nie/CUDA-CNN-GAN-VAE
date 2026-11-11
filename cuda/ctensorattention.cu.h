@@ -268,6 +268,8 @@ template<class type_t>
 void CTensorAttention<type_t>::MulAttentionTranspose(CTensor<type_t> &cTensor_Output,const CTensor<type_t> &cTensor_X,const CTensor<type_t> &cTensor_W,const CTensor<type_t> &cTensor_B)
 {
  cTensor_B.CopyToDevice();
+ cTensor_W.CopyToDevice();
+ cTensor_X.CopyToDevice();
 
  STensorKernel_AttentionTranspose<type_t> sTensorKernel_AttentionTranspose_Output(cTensor_Output,cTensor_B);
  STensorKernel<type_t> sTensorKernel_X(cTensor_X);

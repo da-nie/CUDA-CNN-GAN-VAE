@@ -22,6 +22,7 @@
 #include <vector>
 #include <math.h>
 #include <memory>
+#include <type_traits>
 
 #include <cuda_runtime.h>
 #include <cuda_runtime_api.h>
@@ -199,6 +200,7 @@ class CTensor
   void Print(const std::string &name,bool print_value=true) const;///<вывод тензора на экран
   void PrintToFile(const std::string &file_name,const std::string &name,bool print_value=true) const;///<вывод тензора в файл
   bool Compare(const CTensor<type_t> &cTensor_Control,const std::string &name="",bool print_value=true) const;///<сравнение тензоров
+  bool CompareToW(const std::string &name="",bool print_value=true) const;///<сравнение тензора по размерности W с самим собой
 
   std::vector<type_t>& GetItem(void) const
   {
@@ -606,7 +608,15 @@ bool CTensor<type_t>::Save(IDataStream *iDataStream_Ptr)
  iDataStream_Ptr->SaveUInt32(Size_X);
  //сохраняем данные тензора
  CreateItemMemory();
- for(uint32_t n=0;n<Size_X*Size_Y*Size_Z*Size_W;n++) iDataStream_Ptr->SaveDouble(Item[n]);
+ if (std::is_same<type_t,float>::value==true)
+ {
+  for(uint32_t n=0;n<Size_X*Size_Y*Size_Z*Size_W;n++) iDataStream_Ptr->SaveFloat(Item[n]);
+ }
+ else
+ {
+  for(uint32_t n=0;n<Size_X*Size_Y*Size_Z*Size_W;n++) iDataStream_Ptr->SaveDouble(Item[n]);
+ }
+
  return(true);
 }
 //----------------------------------------------------------------------------------------------------
@@ -637,7 +647,14 @@ bool CTensor<type_t>::Load(IDataStream *iDataStream_Ptr,bool check_size)
  std::swap(Item,item);
  DeviceItem.clear();
  //загружаем данные тензора
- for(uint32_t n=0;n<Size_X*Size_Y*Size_Z*Size_W;n++) Item[n]=static_cast<type_t>(iDataStream_Ptr->LoadDouble());
+ if (std::is_same<type_t,float>::value==true)
+ {
+  for(uint32_t n=0;n<Size_X*Size_Y*Size_Z*Size_W;n++) Item[n]=static_cast<type_t>(iDataStream_Ptr->LoadFloat());
+ }
+ else
+ {
+  for(uint32_t n=0;n<Size_X*Size_Y*Size_Z*Size_W;n++) Item[n]=static_cast<type_t>(iDataStream_Ptr->LoadDouble());
+ }
 
  SetHostOnChange();
  return(true);
@@ -898,6 +915,52 @@ bool CTensor<type_t>::Compare(const CTensor<type_t> &cTensor_Control,const std::
  if (print_value==true) SYSTEM::PutMessageToConsole("");
  return(ret);
 }
+
+
+//----------------------------------------------------------------------------------------------------
+///!сравнение тензора по размерности W с самим собой
+//----------------------------------------------------------------------------------------------------
+template<class type_t>
+bool CTensor<type_t>::CompareToW(const std::string &name,bool print_value) const
+{
+ char str[255];
+ CopyFromDevice();
+
+ static const double EPS=0.00001;
+
+ bool ret=true;
+
+ sprintf(str,"***** %s *****",name.c_str());
+ if (print_value==true) SYSTEM::PutMessageToConsole(str);
+ sprintf(str,"W:%i Z:%i Y:%i X:%i",static_cast<int>(Size_W),static_cast<int>(Size_Z),static_cast<int>(Size_Y),static_cast<int>(Size_X));
+ if (print_value==true) SYSTEM::PutMessageToConsole(str);
+ for(uint32_t w=0;w<GetSizeW();w++)
+ {
+  sprintf(str,"==========%i==========",static_cast<int>(w));
+  if (print_value==true) SYSTEM::PutMessageToConsole(str);
+  for(uint32_t z=0;z<GetSizeZ();z++)
+  {
+   sprintf(str,"-----%i-----",static_cast<int>(z));
+   if (print_value==true) SYSTEM::PutMessageToConsole(str);
+   for(uint32_t y=0;y<GetSizeY();y++)
+   {
+    std::string line;
+    for(uint32_t x=0;x<GetSizeX();x++)
+    {
+     type_t e1=GetElement(0,z,y,x);
+     type_t e2=GetElement(w,z,y,x);
+     sprintf(str,"%f[%f] ",e1,e2);
+	 line+=str;
+     if (fabs(e1-e2)>EPS) ret=false;
+    }
+    if (print_value==true) SYSTEM::PutMessageToConsole(line);
+   }
+  }
+ }
+ if (print_value==true) SYSTEM::PutMessageToConsole("");
+ return(ret);
+}
+
 
 #endif
 

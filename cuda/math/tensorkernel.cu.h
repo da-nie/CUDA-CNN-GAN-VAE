@@ -360,7 +360,6 @@ struct STensorKernel_AttentionTranspose
  __forceinline__ __host__ __device__ void SelectW(uint32_t w)///<выбрать слой W
  {
   sTensorKernel_Tensor.SelectW(w);
-  sTensorKernel_B.SelectW(w);
  }
 
  __forceinline__ __host__ __device__ void SelectZ(uint32_t z)///<выбрать слой Z
@@ -381,7 +380,7 @@ struct STensorKernel_AttentionTranspose
   type_t b=sTensorKernel_B.GetElement(0,x);
   int32_t head_dimension=sTensorKernel_Tensor.Size_X;
   int32_t z=x/head_dimension;
-  x=x%head_dimension;
+  x-=z*head_dimension;
   sTensorKernel_Tensor.SetElement(z,y,x,value+b);
  }
 
@@ -410,6 +409,7 @@ struct STensorKernel_AttentionTranspose
  {
   sTensorKernel_Tensor.Set(cTensor);
   sTensorKernel_B.Set(cTensor_B);
+  sTensorKernel_B.SelectW(0);
 
   Size_X=cTensor.GetSizeZ()*cTensor.GetSizeX();
   Size_Y=cTensor.GetSizeY();
@@ -417,9 +417,6 @@ struct STensorKernel_AttentionTranspose
   Size_W=cTensor.GetSizeW();
  }
 };
-
-
-
 
 //****************************************************************************************************
 ///!структура ядра тензора delta с переставленными осями для обратного прохода слоя внимания
@@ -508,7 +505,6 @@ struct STensorKernel_AttentionBackwardTransposeDelta
  {
   SetElement(y,x,value);
  }
-
 
  __host__ __device__ void Reset(void)
  {
