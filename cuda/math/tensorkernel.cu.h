@@ -52,10 +52,10 @@ struct STensorKernel
  type_t *TensorData_WZ_Ptr;///<указатель на данные тензора на стороне GPU выбранного слоя Z и W
  type_t *TensorData_W_Ptr;///<указатель на данные тензора на стороне GPU выбранного слоя W
 
- __host__ __device__ STensorKernel(void)///<конструктор
+ __host__ STensorKernel(void)///<конструктор
  {
  }
- __host__ __device__ STensorKernel(const CTensor<type_t> &cTensor)///<конструктор
+ __host__ STensorKernel(const CTensor<type_t> &cTensor)///<конструктор
  {
   Set(cTensor);
  }
@@ -149,7 +149,7 @@ struct STensorKernel
   TensorData_WZ_Ptr=NULL;
  }
 
- __host__ __device__ void Set(const CTensor<type_t> &cTensor)
+ __host__ void Set(const CTensor<type_t> &cTensor)
  {
   Size_W=cTensor.Size_W;
   Size_Z=cTensor.Size_Z;
@@ -186,10 +186,10 @@ struct STensorKernel_Transpose
  type_t *TensorData_WZ_Ptr;///<указатель на данные тензора на стороне GPU выбранного слоя Z и W
  type_t *TensorData_W_Ptr;///<указатель на данные тензора на стороне GPU выбранного слоя W
 
- __host__ __device__ STensorKernel_Transpose(void)///<конструктор
+ __host__ STensorKernel_Transpose(void)///<конструктор
  {
  }
- __host__ __device__ STensorKernel_Transpose(const CTensor<type_t> &cTensor)///<конструктор
+ __host__ STensorKernel_Transpose(const CTensor<type_t> &cTensor)///<конструктор
  {
   Set(cTensor);
  }
@@ -279,7 +279,7 @@ __forceinline__ __host__ __device__ type_t GetElement(uint32_t y,uint32_t x)
   TensorData_WZ_Ptr=NULL;
  }
 
- __host__ __device__ void Set(const CTensor<type_t> &cTensor)
+ __host__ void Set(const CTensor<type_t> &cTensor)
  {
   Size_W=cTensor.Size_W;
   Size_Z=cTensor.Size_Z;
@@ -311,10 +311,10 @@ struct STensorKernel_AttentionTranspose
  int32_t Size_Z;
  int32_t Size_W;
 
- __host__ __device__ STensorKernel_AttentionTranspose()///<конструктор
+ __host__ STensorKernel_AttentionTranspose()///<конструктор
  {
  }
- __host__ __device__ STensorKernel_AttentionTranspose(const CTensor<type_t> &cTensor,const CTensor<type_t> &cTensor_B)///<конструктор
+ __host__ STensorKernel_AttentionTranspose(const CTensor<type_t> &cTensor,const CTensor<type_t> &cTensor_B)///<конструктор
  {
   Set(cTensor,cTensor_B);
  }
@@ -405,7 +405,7 @@ struct STensorKernel_AttentionTranspose
   Size_W=0;
  }
 
- __host__ __device__ void Set(const CTensor<type_t> &cTensor,const CTensor<type_t> &cTensor_B)
+ __host__ void Set(const CTensor<type_t> &cTensor,const CTensor<type_t> &cTensor_B)
  {
   sTensorKernel_Tensor.Set(cTensor);
   sTensorKernel_B.Set(cTensor_B);
@@ -432,10 +432,10 @@ struct STensorKernel_AttentionBackwardTransposeDelta
  int32_t HeadDimension;
  int32_t Z;
 
- __host__ __device__ STensorKernel_AttentionBackwardTransposeDelta()///<конструктор
+ __host__ STensorKernel_AttentionBackwardTransposeDelta()///<конструктор
  {
  }
- __host__ __device__ STensorKernel_AttentionBackwardTransposeDelta(const CTensor<type_t> &cTensor,int32_t head_dimension)///<конструктор
+ __host__ STensorKernel_AttentionBackwardTransposeDelta(const CTensor<type_t> &cTensor,int32_t head_dimension)///<конструктор
  {
   Set(cTensor,head_dimension);
  }
@@ -518,7 +518,7 @@ struct STensorKernel_AttentionBackwardTransposeDelta
   Size_W=0;
  }
 
- __host__ __device__ void Set(const CTensor<type_t> &cTensor,int32_t head_dimension)
+ __host__ void Set(const CTensor<type_t> &cTensor,int32_t head_dimension)
  {
   HeadDimension=head_dimension;
   sTensorKernel_Tensor.Set(cTensor);

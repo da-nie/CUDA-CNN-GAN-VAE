@@ -95,8 +95,8 @@ struct cudaDeviceProp
  sprintf(str,"Из неё свободно : %lu",free_mem);
  SYSTEM::PutMessageToConsole(str);
 
- if (free_mem<200*1024*1024) throw("Нет памяти на устройстве!");
- CCUDAMemoryPool<float>::GetInstance().CreatePool(free_mem-200*1024*1024);
+ if (free_mem<1000*1024*1024) throw("Нет памяти на устройстве!");
+ CCUDAMemoryPool<float>::GetInstance().CreatePool(free_mem-1000*1024*1024);
 
  if (CTensorTest<float>::Test()==false) throw("Класс тензоров провалил тестирование!");
 

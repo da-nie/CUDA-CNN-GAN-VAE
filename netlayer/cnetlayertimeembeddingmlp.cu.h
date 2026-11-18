@@ -513,7 +513,8 @@ template<class type_t>
 void CNetLayerTimeEmbeddingMLP<type_t>::SetTimeStep(uint32_t index,uint32_t time_step)
 {
  //заполняем тензор времени
- type_t t=static_cast<type_t>(time_step)/static_cast<type_t>(MaxTimeCounter);//нормализуем
+ type_t t=static_cast<type_t>(time_step);
+ //type_t t=static_cast<type_t>(time_step)/static_cast<type_t>(MaxTimeCounter);//нормализуем - вроде как так нельзя делать
  uint32_t d=cTensor_TimeLine.GetSizeZ();
  for(uint32_t z=0;z<d/2;z++)
  {

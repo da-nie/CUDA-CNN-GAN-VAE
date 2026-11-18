@@ -116,10 +116,10 @@ struct STensorKernel_ForwardConvolution_Image
  int32_t Dst_X;
  int32_t Dst_Y;
 
- __host__ __device__ STensorKernel_ForwardConvolution_Image()///<конструктор
+ __host__ STensorKernel_ForwardConvolution_Image()///<конструктор
  {
  }
- __host__ __device__ STensorKernel_ForwardConvolution_Image(const CTensor<type_t> &cTensor,int32_t input_y,int32_t input_x,int32_t kernel_y,int32_t kernel_x,int32_t stride_y,int32_t stride_x,int32_t padding_y,int32_t padding_x,int32_t dst_y,int32_t dst_x)///<конструктор
+ __host__ STensorKernel_ForwardConvolution_Image(const CTensor<type_t> &cTensor,int32_t input_y,int32_t input_x,int32_t kernel_y,int32_t kernel_x,int32_t stride_y,int32_t stride_x,int32_t padding_y,int32_t padding_x,int32_t dst_y,int32_t dst_x)///<конструктор
  {
   Set(cTensor,input_y,input_x,kernel_y,kernel_x,stride_y,stride_x,padding_y,padding_x,dst_y,dst_x);
  }
@@ -246,7 +246,7 @@ struct STensorKernel_ForwardConvolution_Image
   Dst_Y=0;
  }
 
- __host__ __device__ void Set(const CTensor<type_t> &cTensor,int32_t input_y,int32_t input_x,int32_t kernel_y,int32_t kernel_x,int32_t stride_y,int32_t stride_x,int32_t padding_y,int32_t padding_x,int32_t dst_y,int32_t dst_x)
+ __host__ void Set(const CTensor<type_t> &cTensor,int32_t input_y,int32_t input_x,int32_t kernel_y,int32_t kernel_x,int32_t stride_y,int32_t stride_x,int32_t padding_y,int32_t padding_x,int32_t dst_y,int32_t dst_x)
  {
   sTensorKernel_Image.Set(cTensor);
 
@@ -336,10 +336,10 @@ struct STensorKernel_BackwardConvolution_Kernel
  int32_t Kernel_Amount;
  int32_t Kernel_XYSize;
 
- __host__ __device__ STensorKernel_BackwardConvolution_Kernel(void)///<конструктор
+ __host__ STensorKernel_BackwardConvolution_Kernel(void)///<конструктор
  {
  }
- __host__ __device__ STensorKernel_BackwardConvolution_Kernel(const CTensor<type_t> &cTensor_Kernel,uint32_t kernel_x,uint32_t kernel_y,uint32_t kernel_z,uint32_t kernel_amount)///<конструктор
+ __host__ STensorKernel_BackwardConvolution_Kernel(const CTensor<type_t> &cTensor_Kernel,uint32_t kernel_x,uint32_t kernel_y,uint32_t kernel_z,uint32_t kernel_amount)///<конструктор
  {
   Set(cTensor_Kernel,kernel_x,kernel_y,kernel_z,kernel_amount);
  }
@@ -474,7 +474,7 @@ struct STensorKernel_BackwardConvolution_Kernel
   Kernel_XYSize=0;
  }
 
- __host__ __device__ void Set(const CTensor<type_t> &cTensor_Kernel,uint32_t kernel_x,uint32_t kernel_y,uint32_t kernel_z,uint32_t kernel_amount)
+ __host__ void Set(const CTensor<type_t> &cTensor_Kernel,uint32_t kernel_x,uint32_t kernel_y,uint32_t kernel_z,uint32_t kernel_amount)
  {
   sTensorKernel_Kernel.Set(cTensor_Kernel);
 
@@ -526,10 +526,10 @@ struct STensorKernel_BackwardConvolution_Delta
  int32_t Dst_X;
  int32_t Dst_Y;
 
- __host__ __device__ STensorKernel_BackwardConvolution_Delta()///<конструктор
+ __host__ STensorKernel_BackwardConvolution_Delta()///<конструктор
  {
  }
- __host__ __device__ STensorKernel_BackwardConvolution_Delta(const CTensor<type_t> &cTensor,int32_t input_y,int32_t input_x,int32_t kernel_y,int32_t kernel_x,int32_t stride_y,int32_t stride_x,int32_t padding_y,int32_t padding_x,int32_t dst_y,int32_t dst_x)///<конструктор
+ __host__ STensorKernel_BackwardConvolution_Delta(const CTensor<type_t> &cTensor,int32_t input_y,int32_t input_x,int32_t kernel_y,int32_t kernel_x,int32_t stride_y,int32_t stride_x,int32_t padding_y,int32_t padding_x,int32_t dst_y,int32_t dst_x)///<конструктор
  {
   Set(cTensor,input_y,input_x,kernel_y,kernel_x,stride_y,stride_x,padding_y,padding_x,dst_y,dst_x);
  }
@@ -671,7 +671,7 @@ struct STensorKernel_BackwardConvolution_Delta
   Dst_Y=0;
  }
 
- __host__ __device__ void Set(const CTensor<type_t> &cTensor,int32_t input_y,int32_t input_x,int32_t kernel_y,int32_t kernel_x,int32_t stride_y,int32_t stride_x,int32_t padding_y,int32_t padding_x,int32_t dst_y,int32_t dst_x)
+ __host__ void Set(const CTensor<type_t> &cTensor,int32_t input_y,int32_t input_x,int32_t kernel_y,int32_t kernel_x,int32_t stride_y,int32_t stride_x,int32_t padding_y,int32_t padding_x,int32_t dst_y,int32_t dst_x)
  {
   sTensorKernel_Delta.Set(cTensor);
   sTensorKernel_Delta.SelectZ(0);
@@ -775,10 +775,10 @@ struct STensorKernel_DeltaWeightAndBias_Image
  int32_t Dst_Y;
  int32_t Input_Z;
 
- __host__ __device__ STensorKernel_DeltaWeightAndBias_Image()///<конструктор
+ __host__ STensorKernel_DeltaWeightAndBias_Image()///<конструктор
  {
  }
- __host__ __device__ STensorKernel_DeltaWeightAndBias_Image(const CTensor<type_t> &cTensor,int32_t input_y,int32_t input_x,int32_t kernel_y,int32_t kernel_x,int32_t stride_y,int32_t stride_x,int32_t padding_y,int32_t padding_x,int32_t dst_y,int32_t dst_x)///<конструктор
+ __host__ STensorKernel_DeltaWeightAndBias_Image(const CTensor<type_t> &cTensor,int32_t input_y,int32_t input_x,int32_t kernel_y,int32_t kernel_x,int32_t stride_y,int32_t stride_x,int32_t padding_y,int32_t padding_x,int32_t dst_y,int32_t dst_x)///<конструктор
  {
   Set(cTensor,input_y,input_x,kernel_y,kernel_x,stride_y,stride_x,padding_y,padding_x,dst_y,dst_x);
  }
@@ -905,7 +905,7 @@ struct STensorKernel_DeltaWeightAndBias_Image
   Input_Z=0;
  }
 
- __host__ __device__ void Set(const CTensor<type_t> &cTensor,int32_t input_y,int32_t input_x,int32_t kernel_y,int32_t kernel_x,int32_t stride_y,int32_t stride_x,int32_t padding_y,int32_t padding_x,int32_t dst_y,int32_t dst_x)
+ __host__ void Set(const CTensor<type_t> &cTensor,int32_t input_y,int32_t input_x,int32_t kernel_y,int32_t kernel_x,int32_t stride_y,int32_t stride_x,int32_t padding_y,int32_t padding_x,int32_t dst_y,int32_t dst_x)
  {
   sTensorKernel_Image.Set(cTensor);
   sTensorKernel_Image.SelectZ(0);
@@ -950,10 +950,10 @@ struct STensorKernel_DeltaWeightAndBias_Delta
  int32_t NewDelta_X;
  int32_t NewDelta_Y;
 
- __host__ __device__ STensorKernel_DeltaWeightAndBias_Delta()///<конструктор
+ __host__ STensorKernel_DeltaWeightAndBias_Delta()///<конструктор
  {
  }
- __host__ __device__ STensorKernel_DeltaWeightAndBias_Delta(const CTensor<type_t> &cTensor,int32_t new_delta_y,int32_t new_delta_x,int32_t stride_y,int32_t stride_x)///<конструктор
+ __host__ STensorKernel_DeltaWeightAndBias_Delta(const CTensor<type_t> &cTensor,int32_t new_delta_y,int32_t new_delta_x,int32_t stride_y,int32_t stride_x)///<конструктор
  {
   Set(cTensor,new_delta_y,new_delta_x,stride_y,stride_x);
  }
@@ -1057,7 +1057,7 @@ __forceinline__ __host__ __device__ void SelectW(uint32_t w)///<выбрать �
   NewDelta_Y=0;
  }
 
- __host__ __device__ void Set(const CTensor<type_t> &cTensor,int32_t new_delta_y,int32_t new_delta_x,int32_t stride_y,int32_t stride_x)
+ __host__ void Set(const CTensor<type_t> &cTensor,int32_t new_delta_y,int32_t new_delta_x,int32_t stride_y,int32_t stride_x)
  {
   sTensorKernel_Delta.Set(cTensor);
   sTensorKernel_Delta.SelectZ(0);
@@ -1088,10 +1088,10 @@ struct STensorKernel_DeltaWeightAndBias_dKernel
  int32_t Size_Z;
  int32_t Size_W;
 
- __host__ __device__ STensorKernel_DeltaWeightAndBias_dKernel()///<конструктор
+ __host__ STensorKernel_DeltaWeightAndBias_dKernel()///<конструктор
  {
  }
- __host__ __device__ STensorKernel_DeltaWeightAndBias_dKernel(const CTensor<type_t> &cTensor,int32_t z,int32_t y,int32_t x)///<конструктор
+ __host__ STensorKernel_DeltaWeightAndBias_dKernel(const CTensor<type_t> &cTensor,int32_t z,int32_t y,int32_t x)///<конструктор
  {
   Set(cTensor,z,y,x);
  }
@@ -1166,7 +1166,7 @@ struct STensorKernel_DeltaWeightAndBias_dKernel
   Size_W=0;
  }
 
- __host__ __device__ void Set(const CTensor<type_t> &cTensor,int32_t z,int32_t y,int32_t x)
+ __host__ void Set(const CTensor<type_t> &cTensor,int32_t z,int32_t y,int32_t x)
  {
   sTensorKernel_dKernel.Set(cTensor);
   Size_Z=z;
