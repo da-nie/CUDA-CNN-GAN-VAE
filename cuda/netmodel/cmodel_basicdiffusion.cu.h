@@ -180,6 +180,7 @@ class CModelBasicDiffusion:public CModelMain<type_t>
   void DebugVarVsTimeForImage(void);///<диагностика: Var(eps_theta) как функция от t для изображений
 
   void TestX0Restoration(CTensor<type_t> &real_image,const std::vector<int32_t> &t_list);///<тест восстановления x0
+  void TestX0Restoration2(CTensor<type_t> &real_image,const std::vector<int32_t> &t_list);///<тест восстановления x0 + диагностика шумового бюджета
   type_t GetMinSNRWeight(uint32_t time_step,type_t gamma);
 };
 
@@ -321,6 +322,13 @@ void CModelBasicDiffusion<type_t>::TrainingDiffusionNet(uint32_t mini_batch_inde
  throw("Стоп");
  */
 
+ /*
+ //тест восстановления + диагностика шумового бюджета
+ std::vector<int32_t> tl={1,2,4,8,16,24,32,48,64,96,128,192,256,320,384,448,499};
+ TestX0Restoration2(cTensor_Image,tl);
+ throw("Стоп");
+ */
+
 
  //накладываем шум на изображение
  //изображение с шумом, шум, изображение,массив времени
@@ -406,224 +414,273 @@ void CModelBasicDiffusion<type_t>::TrainingDiffusionNet(uint32_t mini_batch_inde
   for(uint32_t m=0,n=DiffusionNet.size()-1;m<DiffusionNet.size();m++,n--) DiffusionNet[n]->TrainingBackward();
  }
 }
+
 //----------------------------------------------------------------------------------------------------
-// Универсальный сэмплер DDIM (η = 0, детерминированный)
-// Численно устойчивая формула через явный x0_pred с clamp.
+// Сэмплер DDIM v7 = v6 (проекция + cap x̂0 + annealed η + HF-компенсация + x̂0-полиш)
+//                     + polish при ФИКСИРОВАННОМ t + early-stop.
+//
+// Что показал прогон v6: polish снизил HF финала 0.1522→0.0867 (шум 9%→3.5% var),
+// но сошёлся к полу: факторы шага n²_{k+1}/n²_k росли 0.65→0.73→…→1.03. Причина:
+// polish снижал conditioning t (60→11), а эхо модели на маленьких t падает
+// (a: 0.67@t=60 → 0.4@t=16 → 0.08@t=2 из TestX0Restoration2) — фактор шага
+// (1−a)²+Var_h поднимается к 1, удаление перестаёт выигрывать у галлюцинации,
+// при t≤18 шум даже слегка растёт (0.0831→0.0867).
+//
+// НОВОЕ в v7:
+//  1) Polish при ФИКСИРОВАННОМ t=POLISH_T=100. Вход polish — состояние с n²≈0.114,
+//     sched(100)≈0.107 — состояние выглядит для модели «по расписанию», его эхо
+//     максимально (a≈0.78, Var_h≈0.17 → фактор шага ≈0.22). Каждый шаг x̂0-итерации
+//     умножает шум на ~0.2-0.5: 0.114 → 0.025 → 0.006 → пол ~0.004.
+//  2) Early-stop: как только n²<0.012 (HF≈0.067), итерации останавливаются —
+//     ниже всё равно не выжать (внесение галлюцинации √n²·h' сравняется с удалением).
+//
+// Ожидаемый финал: HF ≈ 0.060-0.066 при цели HF_SIG=0.0575 (остаточный шум ~0.5-1% var).
 //----------------------------------------------------------------------------------------------------
 template<class type_t>
 void CModelBasicDiffusion<type_t>::SaveRandomImageDDIM(int32_t step_counter)
 {
- // ---- 1. Задаём начальный шум x_T ~ N(0, I) ----
- GetNoiseTensor(DiffusionNet[0]->GetOutputTensor());
- // Диагностика стартового состояния (можно убрать после отладки)
- SYSTEM::MakeDirectory("Test/DDIM");
- SaveImage(DiffusionNet[0]->GetOutputTensor(),"Test/DDIM/ddim_start.tga",0,IMAGE_WIDTH,IMAGE_HEIGHT,IMAGE_DEPTH);
+	// ---- константы режима ----
+	static const type_t ETA_MAX      = (type_t)0.35f;
+	static const type_t ETA_RAMP_T   = (type_t)0.4f;    // доля от TIME_COUNTER
+	static const type_t VAR_FIX      = (type_t)1.0f;
+	static const type_t MEAN_FIX     = (type_t)1.0f;
+	static const type_t X0_AMP_CAP   = (type_t)30.0f;
+	static const double HF_SIG       = 0.0575;          // HF реальных картинок (TestX0Restoration2)
+	static const double HF_NOISE     = 0.889;           // HF белого шума N(0,1)
+	static const int32_t POLISH_T    = 100;             // фиксированный conditioning polish
+	static const int32_t POLISH_STEP = 10;              // итераций x̂0-полиша
+	static const double POLISH_N2_MIN = 0.012;          // early-stop: HF≈0.067
 
- // ---- 2. Переключаем сеть в режим инференса ----
- for (uint32_t layer = 0; layer < DiffusionNet.size(); layer++)
- {
-  DiffusionNet[layer]->SetUseEMA(true);
-  DiffusionNet[layer]->SetInferenceMode(true);
- }
- //step_counter=50;
- // ---- 3. Вычисляем шаг пропуска между шагами t ----
- // step_counter = 50 → step = 500/50 = 10 (50 вызовов сети)
- int32_t step = std::max(1, (int32_t)(TIME_COUNTER / step_counter));
+	// ---- вспом: mean/var/HF (box3×3 high-pass) ----
+	auto StatsHF = [&](CTensor<type_t>& x, double& mean, double& var, double& hf)
+	{
+		double s = 0, s2 = 0, hs = 0, hs2 = 0;
+		uint64_t cnt = 0;
+		for (uint32_t b = 0; b < BATCH_SIZE; b++)
+			for (uint32_t z = 0; z < x.GetSizeZ(); z++)
+				for (uint32_t y = 0; y < x.GetSizeY(); y++)
+					for (uint32_t u = 0; u < x.GetSizeX(); u++)
+					{
+						double v = x.GetElement(b, z, y, u);
+						s += v; s2 += v * v;
+						double acc = 0;
+						for (int32_t dy = -1; dy <= 1; dy++)
+							for (int32_t du = -1; du <= 1; du++)
+							{
+								int32_t yy = (int32_t)y + dy; if (yy < 0) yy = 0;
+								if (yy >= (int32_t)x.GetSizeY()) yy = (int32_t)x.GetSizeY() - 1;
+								int32_t uu = (int32_t)u + du; if (uu < 0) uu = 0;
+								if (uu >= (int32_t)x.GetSizeX()) uu = (int32_t)x.GetSizeX() - 1;
+								acc += x.GetElement(b, z, (uint32_t)yy, (uint32_t)uu);
+							}
+						double hp = v - acc / 9.0;
+						hs += hp; hs2 += hp * hp;
+						cnt++;
+					}
+		mean = s / cnt;
+		var = s2 / cnt - mean * mean;
+		double hm = hs / cnt;
+		double hvar = hs2 / cnt - hm * hm;
+		hf = (var > 1e-12) ? hvar / var : 0.0;
+	};
 
- // ---- 4. Основной цикл сэмплинга от t = T-1 до t = 1 ----
- int32_t t=TIME_COUNTER-1;
- for(int32_t n=0;n<step_counter;n++,t-=step)
- {
-  if (t<1) t=1;
-  // 4.1. Задаём номер шага всем слоям сети
-  for(uint32_t b=0;b<BATCH_SIZE;b++)
-  {
-   for (uint32_t layer=0;layer<DiffusionNet.size();layer++)
-   {
-    DiffusionNet[layer]->SetTimeStep(b,t);
-   }
-  }
-  // 4.2. Прямой проход сети
-  for (uint32_t layer=0;layer<DiffusionNet.size();layer++) DiffusionNet[layer]->Forward();
-  // 4.3. Достаём вход и предсказание шума
-  CTensor<type_t>& input_noise  = DiffusionNet[0]->GetOutputTensor();                      // x_t
-  CTensor<type_t>& output_noise = DiffusionNet[DiffusionNet.size() - 1]->GetOutputTensor(); // ε_θ
+	// ---- вспом: проекция per channel ----
+	auto Project = [&](CTensor<type_t>& x, type_t target_mean, type_t target_std)
+	{
+		for (uint32_t z = 0; z < x.GetSizeZ(); z++)
+		{
+			double s = 0, s2 = 0;
+			uint64_t cnt = 0;
+			for (uint32_t b = 0; b < BATCH_SIZE; b++)
+				for (uint32_t y = 0; y < x.GetSizeY(); y++)
+					for (uint32_t u = 0; u < x.GetSizeX(); u++)
+					{
+						double v = x.GetElement(b, z, y, u);
+						s += v; s2 += v * v; cnt++;
+					}
+			double m = s / cnt;
+			double sd = std::sqrt(std::max(s2 / cnt - m * m, 1e-12));
+			type_t k = (type_t)1.0f + VAR_FIX * ((type_t)(target_std / sd) - (type_t)1.0f);
+			type_t m_new = (type_t)m + MEAN_FIX * (target_mean - (type_t)m);
+			for (uint32_t b = 0; b < BATCH_SIZE; b++)
+				for (uint32_t y = 0; y < x.GetSizeY(); y++)
+					for (uint32_t u = 0; u < x.GetSizeX(); u++)
+					{
+						type_t v = x.GetElement(b, z, y, u);
+						x.SetElement(b, z, y, u, (v - (type_t)m) * k + m_new);
+					}
+		}
+	};
 
-  // 4.4. Коэффициенты для текущего и предыдущего шага
-  int32_t t_prev = std::max(0, t - step);
-  type_t alpha_bar_t    = sDiffusion.AlphaBar[t];
-  type_t alpha_bar_prev = (t_prev == 0) ? (type_t)1.0f : sDiffusion.AlphaBar[t_prev];
+	// ---- вспом: один проход ----
+	// add_noise : стартовать с чистого шума (true) или взять текущее состояние как x_t (false, polish)
+	// use_proj  : проекция на маргинал после каждого шага (только основная траектория)
+	// compensate: HF-компенсация шумового бюджета
+	// x0_direct : state := x̂0 каждый шаг, без ре-инъекции ε̂-шума (режим polish)
+	// fixed_t   : не снижать t между итерациями (polish держит лучший conditioning)
+	auto RunDDIM = [&](int32_t t_start, int32_t n_steps, bool add_noise, bool use_proj, bool compensate, bool x0_direct, bool fixed_t, const char* tag)
+	{
+		if (add_noise) GetNoiseTensor(DiffusionNet[0]->GetOutputTensor());
 
-  type_t sqrt_ab_t        = std::sqrt(std::max((type_t)1e-20f, alpha_bar_t));
-  type_t sqrt_ab_prev     = std::sqrt(alpha_bar_prev);
-  type_t sqrt_one_minus_t = std::sqrt(std::max((type_t)0.0f, (type_t)1.0f - alpha_bar_t));
+		int32_t step = std::max(1, t_start / std::max(1, n_steps));
+		int32_t t = t_start;
+		for (int32_t n = 0; n < n_steps; n++)
+		{
+			if (t < 1) t = 1;
 
+			for (uint32_t b = 0; b < BATCH_SIZE; b++)
+				for (uint32_t layer = 0; layer < DiffusionNet.size(); layer++)
+					DiffusionNet[layer]->SetTimeStep(b, t);
 
-// в 4.4, рядом с остальными коэффициентами (вне пиксельных циклов):
-// в 4.4 (вне пиксельных циклов):
-const type_t eta=0.4f;
-type_t sigma2=0.0f;
-if (eta>0.0f && t_prev>0)
-  sigma2=eta*eta*((1.0f-alpha_bar_prev)/(1.0f-alpha_bar_t))*(1.0f-alpha_bar_t/alpha_bar_prev);
-type_t sqrt_dir=std::sqrt(std::max((type_t)0.0f,(type_t)1.0f-alpha_bar_prev-sigma2));
+			for (uint32_t layer = 0; layer < DiffusionNet.size(); layer++) DiffusionNet[layer]->Forward();
 
-// в начале шага n (до пиксельного цикла): свежий шум в свободный тензор.
-// cTensor_Noise при сэмплинге не занят (он нужен только обучению):
-GetNoiseTensor(cTensor_Noise);
+			CTensor<type_t>& input_noise  = DiffusionNet[0]->GetOutputTensor();
+			CTensor<type_t>& output_noise = DiffusionNet[DiffusionNet.size() - 1]->GetOutputTensor();
 
+			int32_t t_prev = (fixed_t) ? t : ((n == n_steps - 1) ? 0 : std::max(0, t - step));
 
-/*
-  CTensor<type_t> rnd;                      // отдельный тензор
-GetNoiseTensor(rnd);                      // зальется N(0,1) (обновлять каждый шаг n)
-*/
-  // 4.5. Обновляем каждый пиксель x_t → x_{t-1}
-  for (uint32_t b = 0; b < BATCH_SIZE; b++)
-  {
-   for (uint32_t z = 0; z < input_noise.GetSizeZ(); z++)
-   {
-    for (uint32_t y = 0; y < input_noise.GetSizeY(); y++)
-    {
-     for (uint32_t x = 0; x < input_noise.GetSizeX(); x++)
-     {
+			type_t alpha_bar_t    = sDiffusion.AlphaBar[t];
+			type_t alpha_bar_prev = sDiffusion.AlphaBar[t_prev];
+			type_t sqrt_ab_t        = std::sqrt(std::max((type_t)1e-20f, alpha_bar_t));
+			type_t sqrt_ab_prev     = std::sqrt(alpha_bar_prev);
+			type_t sqrt_one_minus_t = std::sqrt(std::max((type_t)0.0f, (type_t)1.0f - alpha_bar_t));
 
-      type_t input  = input_noise.GetElement(b, z, y, x);   // x_t
-      type_t output = output_noise.GetElement(b, z, y, x);  // ε_θ
+			// ---- компенсация шумового бюджета по HF ----
+			type_t eps_scale = (type_t)1.0f;
+			if (compensate)
+			{
+				double m, v, hf;
+				StatsHF(input_noise, m, v, hf);
+				double n2 = (hf - HF_SIG) / (HF_NOISE - HF_SIG);   // фактический шум var по HF
+				double sched = (double)(1.0f - alpha_bar_t);       // плановый шум var
+				if (n2 < 0.0) n2 = 0.0;
+				if (n2 > 1.0) n2 = 1.0;
+				if (!x0_direct && n2 < sched) n2 = sched;          // на траектории не опускаемся ниже плана;
+				                                                   // в polish удаляем фактический
+				eps_scale = (type_t)std::sqrt(n2 / std::max(sched, 1e-9));
+				printf("   noise-budget %s t=%d: HF=%.4f -> n2=%.4f (sched %.4f) eps_scale=%.3f\n",
+				       tag, t, hf, n2, sched, (double)eps_scale);
+				if (x0_direct && n2 < POLISH_N2_MIN)               // цель достигнута — дальше не выжать
+				{
+					printf("   polish early-stop: n2=%.4f < %.4f\n", n2, POLISH_N2_MIN);
+					break;
+				}
+			}
 
-        // --- Шаг 1: оценка чистого изображения x_0 ---
-      type_t x0_pred = (input - sqrt_one_minus_t * output) / sqrt_ab_t;
+			// annealed η (только основная траектория; polish η=0 и без ре-инъекции)
+			type_t eta = (type_t)0.0f;
+			if (use_proj)
+			{
+				type_t ramp = (type_t)t / ((type_t)TIME_COUNTER * ETA_RAMP_T);
+				if (ramp > 1.0f) ramp = 1.0f;
+				eta = ETA_MAX * ramp;
+			}
 
+			type_t sigma2 = 0.0f;
+			if (eta > 0.0f && t_prev > 0)
+				sigma2 = eta * eta * ((1.0f - alpha_bar_prev) / (1.0f - alpha_bar_t)) * (1.0f - alpha_bar_t / alpha_bar_prev);
+			type_t sqrt_dir = std::sqrt(std::max((type_t)0.0f, (type_t)1.0f - alpha_bar_prev - sigma2));
+			type_t sqrt_sig = std::sqrt(sigma2);
 
-      // --- Шаг 2: КЛИППИРОВАНИЕ x_0_pred ---
-      // Это критично: без clamp формула взрывается,
-      // потому что при ᾱ_t → 0 множитель 1/√ᾱ_t огромен.
-      static const type_t ch_lo[3]={-1.70f,-11.18f,-6.85f};
-      static const type_t ch_hi[3]={ 2.13f, 12.46f, 5.39f};
-      if (x0_pred>ch_hi[z]) x0_pred=ch_hi[z];
-      if (x0_pred<ch_lo[z]) x0_pred=ch_lo[z];
-      /*
-      if (x0_pred >  (type_t)1.0f) x0_pred =  (type_t)1.0f;
-      if (x0_pred < (type_t)-1.0f) x0_pred = (type_t)-1.0f;
-      */
-      if (!std::isfinite(x0_pred)) x0_pred = (type_t)0.0f; // защита от NaN
+			if (sigma2 > 0.0f) GetNoiseTensor(cTensor_Noise);
 
-      // --- Шаг 3: DDIM-обновление (η = 0, без стохастики) ---
-      // x_{t-1} = √ᾱ_{t-1}·x_0 + √(1−ᾱ_{t-1})·ε_θ
-     // type_t prev = sqrt_ab_prev * x0_pred+std::sqrt(std::max((type_t)0.0f,(type_t)1.0f - alpha_bar_prev)) * output;
-      type_t bound=sqrt_ab_t*1.0f+sqrt_one_minus_t*4.0f;
-      type_t limit=bound*1.2f;
+			type_t x0_denom = std::max(sqrt_ab_t, sqrt_one_minus_t / X0_AMP_CAP);
 
+			for (uint32_t b = 0; b < BATCH_SIZE; b++)
+				for (uint32_t z = 0; z < input_noise.GetSizeZ(); z++)
+					for (uint32_t y = 0; y < input_noise.GetSizeY(); y++)
+						for (uint32_t x = 0; x < input_noise.GetSizeX(); x++)
+						{
+							type_t input  = input_noise.GetElement(b, z, y, x);
+							type_t output = output_noise.GetElement(b, z, y, x) * eps_scale;  // компенсация
 
+							type_t x0_pred = (input - sqrt_one_minus_t * output) / x0_denom;
+							if (!std::isfinite(x0_pred)) x0_pred = (type_t)0.0f;
 
-// в пиксельном цикле:
-type_t prev=sqrt_ab_prev*x0_pred + sqrt_dir*output;
-if (sigma2>0.0f) prev+=std::sqrt(sigma2)*cTensor_Noise.GetElement(b,z,y,x);
+							type_t prev;
+							if (x0_direct)
+							{
+								prev = x0_pred;   // polish: состояние := x̂0, шум не возвращаем
+							}
+							else
+							{
+								prev = sqrt_ab_prev * x0_pred + sqrt_dir * output;
+								if (sigma2 > 0.0f) prev += sqrt_sig * cTensor_Noise.GetElement(b, z, y, x);
+							}
+							if (!std::isfinite(prev)) prev = (type_t)0.0f;
 
-      if (prev>limit) prev=limit;
-      if (prev<-limit) prev=-limit;
+							input_noise.SetElement(b, z, y, x, prev);
+						}
 
-      // Защита от NaN/Inf в результате
-      if (!std::isfinite(prev)) prev = (type_t)0.0f;
+			if (use_proj)
+				Project(DiffusionNet[0]->GetOutputTensor(), (type_t)0.0f, (type_t)1.0f);
 
-/*
-// ---- 4.4. Коэффициенты шага (ОДИН раз на шаг, вне циклов b/z/y/x) ----
-int32_t t_prev = std::max(0, t - step);
-type_t ab_t    = sDiffusion.AlphaBar[t];
-type_t ab_prev = (t_prev == 0) ? (type_t)1.0f : sDiffusion.AlphaBar[t_prev];
+			// диагностика
+			{
+				double m, v, h;
+				StatsHF(DiffusionNet[0]->GetOutputTensor(), m, v, h);
+				printf("%s t=%d  mean=%+.3f  var=%.3f  HF=%.4f\n", tag, t, m, v, h);
 
-const type_t eta = 0.0f;   // сначала 0, картинки вернутся; потом можно 0.2
-type_t sigma2 = 0.0f;
-if (eta > 0.0f && t_prev > 0)
-  sigma2 = eta*eta*((1.0f-ab_prev)/(1.0f-ab_t))*(1.0f-ab_t/ab_prev);
+				char str[256];
+				sprintf(str, "Test/DDIM/ddim%s_t%03d.tga", tag, t);
+				SaveImage(DiffusionNet[0]->GetOutputTensor(), str, 0, IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_DEPTH);
+			}
 
-type_t sqrt_ab_t    = std::sqrt(std::max((type_t)1e-20f, ab_t));
-type_t sqrt_ab_prev = std::sqrt(ab_prev);
-type_t sqrt_1m_ab_t = std::sqrt(std::max((type_t)0.0f, 1.0f - ab_t));
-type_t sqrt_dir     = std::sqrt(std::max((type_t)0.0f, 1.0f - ab_prev - sigma2));
+			if (!fixed_t) t -= step;   // в polish t фиксирован
+		}
+	};
 
-// ---- 4.5. Пиксельный цикл ----
-// x0_pred + clamp (как в рабочей версии)
-type_t x0 = (input - sqrt_1m_ab_t*output) / sqrt_ab_t;
-if (x0 >  (type_t)1.0f)  x0 =  (type_t)1.0f;
-if (x0 < (type_t)-1.0f)  x0 = (type_t)-1.0f;
-if (!std::isfinite(x0))  x0 = 0;
+	SYSTEM::MakeDirectory("Test/DDIM");
 
-type_t prev = sqrt_ab_prev*x0 + sqrt_dir*output;          // DDIM-обновление
-if (sigma2 > 0.0f) prev += std::sqrt(sigma2)*rnd.GetElement(b, z, y, x);
-if (!std::isfinite(prev)) prev = 0;
-*/
+	for (uint32_t layer = 0; layer < DiffusionNet.size(); layer++)
+	{
+		DiffusionNet[layer]->SetUseEMA(true);
+		DiffusionNet[layer]->SetInferenceMode(true);
+	}
 
-      input_noise.SetElement(b, z, y, x, prev);
-     }
-    }
-   }
-  }
-  // ---- 4.6. Диагностика промежуточных шагов ----
-  // (можно убрать после отладки; показывает, как x_t постепенно сходится)
-  //if (n % 50 == 0 || t == TIME_COUNTER - 1)
-  {
-   auto& x = DiffusionNet[0]->GetOutputTensor();
-   type_t mn = (type_t)1e30f, mx = (type_t)-1e30f;
-   type_t sum = 0, sum2 = 0;
-   uint64_t n = 0;
-   for (uint32_t b = 0; b < BATCH_SIZE; b++)
-    for (uint32_t z = 0; z < x.GetSizeZ(); z++)
-     for (uint32_t y = 0; y < x.GetSizeY(); y++)
-      for (uint32_t u = 0; u < x.GetSizeX(); u++)
-       {
-        type_t v = x.GetElement(b, z, y, u);
-        mn = std::min(mn, v);
-        mx = std::max(mx, v);
-        sum += v; sum2 += v * v; n++;
-       }
+	// ---- 1. Основная траектория: T-1 → 0, annealed η, проекция ON, компенсация ON ----
+	RunDDIM(TIME_COUNTER - 1, step_counter, true, true, true, false, false, "");
 
-   printf("DDIM t=%d  x range=[%.3f, %.3f]  mean=%.3f  var=%.3f\n",t, mn, mx, (double)sum / n,(double)sum2 / n - ((double)sum / n) * ((double)sum / n));
-   char str[256];
-   sprintf(str, "Test/DDIM/ddim_t%03d.tga", t);
-   SaveImage(x, str, 0, IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_DEPTH);
+	// ---- 2. POLISH: x̂0-итерация при фиксированном t=100, компенсация ON, early-stop ----
+	{
+		double m0, v0, h0, m1, v1, h1;
+		StatsHF(DiffusionNet[0]->GetOutputTensor(), m0, v0, h0);
+		printf("POLISH start: var=%.4f HF=%.4f (t fixed at %d)\n", v0, h0, POLISH_T);
 
+		RunDDIM(POLISH_T, POLISH_STEP, false, false, true, true, true, "-polish");
 
-for(uint32_t z=0;z<x.GetSizeZ();z++)
-{
- double s=0,s2=0;
- for(uint32_t b=0;b<BATCH_SIZE;b++)for(uint32_t y=0;y<x.GetSizeY();y++)for(uint32_t u=0;u<x.GetSizeX();u++)
- { double v=x.GetElement(b,z,y,u); s+=v; s2+=v*v; }
- uint64_t cnt=(uint64_t)BATCH_SIZE*x.GetSizeY()*x.GetSizeX(); double m=s/cnt;
- printf("  ch%u: mean=%.3f var=%.3f\n",z,m,s2/cnt-m*m);
-}
-  }
- }
- // ---- 5. Сохраняем финальное изображение ----
- cTensor_Image = DiffusionNet[0]->GetOutputTensor();
- char str[STRING_BUFFER_SIZE];
- static uint32_t counter = 0;
- for (uint32_t n = 0; n < BATCH_SIZE; n++)
- {
-  sprintf(str, "Test/test%05i-%03i.tga", (int)counter, (int)n);
+		StatsHF(DiffusionNet[0]->GetOutputTensor(), m1, v1, h1);
+		printf("POLISH done:  var=%.4f HF=%.4f  (target HF=%.4f) -> renorm to 1\n", v1, h1, HF_SIG);
+		Project(DiffusionNet[0]->GetOutputTensor(), (type_t)0.0f, (type_t)1.0f);
+	}
 
-  //добавляем средние значения
-  for(size_t c=0;c<IMAGE_DEPTH;c++)
-  {
-   for(size_t y=0;y<IMAGE_HEIGHT;y++)
-   {
-    for(size_t x=0;x<IMAGE_WIDTH;x++)
-    {
-     type_t v=cTensor_Image.GetElement(n,c,y,x);
-     v=v*ChannelSigma[c]+ChannelMean[c];
-     cTensor_Image.SetElement(n,c,y,x,v);
-    }
-   }
-  }
+	// ---- 3. Финальное изображение (выход из нормализованного пространства) ----
+	cTensor_Image = DiffusionNet[0]->GetOutputTensor();
+	char str[STRING_BUFFER_SIZE];
+	static uint32_t counter = 0;
+	for (uint32_t n = 0; n < BATCH_SIZE; n++)
+	{
+		sprintf(str, "Test/test%05i-%03i.tga", (int)counter, (int)n);
 
+		for (size_t c = 0; c < IMAGE_DEPTH; c++)
+			for (size_t y = 0; y < IMAGE_HEIGHT; y++)
+				for (size_t x = 0; x < IMAGE_WIDTH; x++)
+				{
+					type_t v = cTensor_Image.GetElement(n, c, y, x);
+					v = v * ChannelSigma[c] + ChannelMean[c];
+					cTensor_Image.SetElement(n, c, y, x, v);
+				}
 
-  SaveImage(cTensor_Image, str, n, IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_DEPTH);
-  if (n == 0) SaveImage(cTensor_Image, "Test/test-current.tga", n, IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_DEPTH);
- }
- // ---- 6. Возвращаем режим обучения ----
- for (uint32_t layer = 0; layer < DiffusionNet.size(); layer++)
- {
-  DiffusionNet[layer]->SetUseEMA(false);
-  DiffusionNet[layer]->SetInferenceMode(false);
- }
+		SaveImage(cTensor_Image, str, n, IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_DEPTH);
+		if (n == 0) SaveImage(cTensor_Image, "Test/test-current.tga", n, IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_DEPTH);
+	}
+
+	// ---- 4. Возвращаем режим обучения ----
+	for (uint32_t layer = 0; layer < DiffusionNet.size(); layer++)
+	{
+		DiffusionNet[layer]->SetUseEMA(false);
+		DiffusionNet[layer]->SetInferenceMode(false);
+	}
 }
 
 /*
@@ -1830,6 +1887,285 @@ void CModelBasicDiffusion<type_t>::TestX0Restoration(CTensor<type_t> &real_image
   DiffusionNet[layer]->SetInferenceMode(false);
  }
 }
+
+
+//----------------------------------------------------------------------------------------------------
+// TestX0Restoration2 — расширенная диагностика на РЕАЛЬНЫХ данных. Сигнатура и поток
+// данных совпадают со старым TestX0Restoration: real_image — РЕАЛЬНЫЕ картинки ровно
+// в том виде, в каком их видит сеть при обучении (нормализованные), число = BATCH_SIZE.
+//
+// Один запуск отвечает на 4 вопроса:
+//  1) HF_SIG — доля ВЧ-энергии (box3×3 high-pass) реальных картинок; печатается
+//     строкой ">>> USE IN SAMPLER v5: HF_SIG = ..." — подставить в сэмплер v5.
+//  2) HF_state(t) — эталонная кривая ВЧ-энергии forward-состояний x_t=√ᾱ·x0+√(1−ᾱ)·ε;
+//     сравнить со строками "noise-budget t=...: HF=..." из лога сэмплера на тех же t.
+//  3) Разложение ε̂ = a·ε + h: a-echo — сколько шума модель реально видит,
+//     Var_h = Var[ε̂] − a² — галлюцинированный шум; им каждый шаг вбрасывается в
+//     состояние (√(1−ᾱ_p)·h) и накапливается. Стабильный избыток:
+//     pred_exc = (1−ᾱ)·Var_h/(1−(1−ᾱ)·a²) — сравнить с (n2−sched) из лога v5.
+//  4) Характер ошибки x̂0: HF_err поля (x̂0−x0): ≈0.85+ → ошибка-зерно (сэмплерная);
+//     ≈0.1-0.2 → ошибка-гладкость (модель недодетализирует → retrain min-SNR γ=20).
+//     HF_x0p < HF_x0 на малых t → модель систематически глаже данных.
+//
+// Картинки сохраняются ДЕНОРМАЛИЗОВАННЫМИ (v·ChannelSigma+ChannelMean) — фикс старого бага.
+// Требуются инклуды: <random>, <vector>, <cmath>, <cstdio>, <cstdint>
+//----------------------------------------------------------------------------------------------------
+template<class type_t>
+void CModelBasicDiffusion<type_t>::TestX0Restoration2(CTensor<type_t> &real_image,const std::vector<int32_t> &t_list)
+{
+ SYSTEM::MakeDirectory("Test/X0");
+
+ CTensor<type_t> &x_t=DiffusionNet[0]->GetOutputTensor();  // вход сети, он же буфер x_t
+ const uint32_t W=x_t.GetSizeX();
+ const uint32_t H=x_t.GetSizeY();
+ const uint32_t Z=x_t.GetSizeZ();
+ const uint32_t B=BATCH_SIZE;
+ const size_t TOTAL=(size_t)B*Z*H*W;
+ static const type_t X0_AMP_CAP=(type_t)30.0f;             // тот же cap, что в сэмплере v5
+ const uint32_t SAVE_IMG_COUNT=(B<2?B:2);                  // сколько картинок батча сохранять
+
+ // ---- копия реальных картинок (real_image переиспользуется как буфер вывода) ----
+ std::vector<type_t> x0_vec(TOTAL);
+ for(uint32_t b=0;b<B;b++)
+  for(uint32_t z=0;z<Z;z++)
+   for(uint32_t y=0;y<H;y++)
+    for(uint32_t x=0;x<W;x++)
+     x0_vec[((size_t)b*Z+z)*H*W+(size_t)y*W+x]=real_image.GetElement(b,z,y,x);
+
+ // ---- вспом: mean/var/HF на плоском векторе [b][z][y][x] (тот же box3×3, что в сэмплере) ----
+ auto StatsHFVec=[&](std::vector<type_t> &v,double &mean,double &var,double &hf)
+ {
+  double s=0,s2=0,hs=0,hs2=0;
+  uint64_t cnt=0;
+  for(uint32_t b=0;b<B;b++)
+   for(uint32_t z=0;z<Z;z++)
+    for(uint32_t y=0;y<H;y++)
+     for(uint32_t x=0;x<W;x++)
+     {
+      double val=v[((size_t)b*Z+z)*H*W+(size_t)y*W+x];
+      s+=val; s2+=val*val;
+      double acc=0;
+      for(int32_t dy=-1;dy<=1;dy++)
+       for(int32_t dx=-1;dx<=1;dx++)
+       {
+        int32_t yy=(int32_t)y+dy; if(yy<0) yy=0; if(yy>=(int32_t)H) yy=(int32_t)H-1;
+        int32_t xx=(int32_t)x+dx; if(xx<0) xx=0; if(xx>=(int32_t)W) xx=(int32_t)W-1;
+        acc+=v[((size_t)b*Z+z)*H*W+(size_t)yy*W+xx];
+       }
+      double hp=val-acc/9.0;
+      hs+=hp; hs2+=hp*hp;
+      cnt++;
+     }
+  mean=s/cnt;
+  var=s2/cnt-mean*mean;
+  double hm=hs/cnt;
+  double hvar=hs2/cnt-hm*hm;
+  hf=(var>1e-12)?hvar/var:0.0;
+ };
+
+ // ---- вспом: HF на тензоре (для x_t) ----
+ auto StatsHFTensor=[&](CTensor<type_t> &tens,double &mean,double &var,double &hf)
+ {
+  double s=0,s2=0,hs=0,hs2=0;
+  uint64_t cnt=0;
+  for(uint32_t b=0;b<B;b++)
+   for(uint32_t z=0;z<Z;z++)
+    for(uint32_t y=0;y<H;y++)
+     for(uint32_t x=0;x<W;x++)
+     {
+      double val=tens.GetElement(b,z,y,x);
+      s+=val; s2+=val*val;
+      double acc=0;
+      for(int32_t dy=-1;dy<=1;dy++)
+       for(int32_t dx=-1;dx<=1;dx++)
+       {
+        int32_t yy=(int32_t)y+dy; if(yy<0) yy=0; if(yy>=(int32_t)H) yy=(int32_t)H-1;
+        int32_t xx=(int32_t)x+dx; if(xx<0) xx=0; if(xx>=(int32_t)W) xx=(int32_t)W-1;
+        acc+=tens.GetElement(b,z,(uint32_t)yy,(uint32_t)xx);
+       }
+      double hp=val-acc/9.0;
+      hs+=hp; hs2+=hp*hp;
+      cnt++;
+     }
+  mean=s/cnt;
+  var=s2/cnt-mean*mean;
+  double hm=hs/cnt;
+  double hvar=hs2/cnt-hm*hm;
+  hf=(var>1e-12)?hvar/var:0.0;
+ };
+
+ // ---- вспом: денормализация вектора в real_image (батч-элемент 0) и сохранение ----
+ // scale=1.0 → обычное сохранение; scale=3.0 → ошибка ×3 (среднее не прибавляется)
+ auto SaveDenormVec=[&](std::vector<type_t> &v,const char* path,uint32_t b,double scale)
+ {
+  for(uint32_t z=0;z<Z;z++)
+   for(uint32_t y=0;y<H;y++)
+    for(uint32_t x=0;x<W;x++)
+    {
+     type_t val=v[((size_t)b*Z+z)*H*W+(size_t)y*W+x];
+     if(scale==1.0) val=val*ChannelSigma[z]+ChannelMean[z];
+     else val=val*(type_t)scale;
+     real_image.SetElement(0,z,y,x,val);
+    }
+  SaveImage(real_image,path,0,IMAGE_WIDTH,IMAGE_HEIGHT,IMAGE_DEPTH);
+ };
+
+ // ---- 0. Статистика РЕАЛЬНЫХ данных: per-channel mean/var/std (как в старом тесте) + HF ----
+ printf("---- TestX0Restoration2 ----\n");
+ printf("=== Real data stats (normalized space) ===\n");
+ {
+  double ch_hf_sum=0;
+  for(uint32_t z=0;z<Z;z++)
+  {
+   double s=0,s2=0,hs=0,hs2=0;
+   uint64_t cnt=0;
+   for(uint32_t b=0;b<B;b++)
+    for(uint32_t y=0;y<H;y++)
+     for(uint32_t x=0;x<W;x++)
+     {
+      double val=real_image.GetElement(b,z,y,x);
+      s+=val; s2+=val*val;
+      double acc=0;
+      for(int32_t dy=-1;dy<=1;dy++)
+       for(int32_t dx=-1;dx<=1;dx++)
+       {
+        int32_t yy=(int32_t)y+dy; if(yy<0) yy=0; if(yy>=(int32_t)H) yy=(int32_t)H-1;
+        int32_t xx=(int32_t)x+dx; if(xx<0) xx=0; if(xx>=(int32_t)W) xx=(int32_t)W-1;
+        acc+=real_image.GetElement(b,z,(uint32_t)yy,(uint32_t)xx);
+       }
+      double hp=val-acc/9.0;
+      hs+=hp; hs2+=hp*hp;
+      cnt++;
+     }
+   double m=s/cnt;
+   double var=s2/cnt-m*m;
+   double hm=hs/cnt;
+   double ch_hf=(var>1e-12)?(hs2/cnt-hm*hm)/var:0.0;
+   ch_hf_sum+=ch_hf;
+   printf("real ch%u: mean=%+.4f var=%.4f std=%.4f HF=%.4f\n",z,m,var,std::sqrt(var),ch_hf);
+  }
+  printf(">>> USE IN SAMPLER v5:  HF_SIG = %.4f\n",ch_hf_sum/Z);
+ }
+
+ // ---- 1. Режим инференса + EMA-веса (как в сэмплере) ----
+ for(uint32_t layer=0;layer<DiffusionNet.size();layer++)
+ {
+  DiffusionNet[layer]->SetUseEMA(true);
+  DiffusionNet[layer]->SetInferenceMode(true);
+ }
+
+ CTensor<type_t> &eps_out=DiffusionNet[DiffusionNet.size()-1]->GetOutputTensor(); // ε_θ
+ std::vector<type_t> eps_vec(TOTAL);   // сохранённый шум
+ std::vector<type_t> x0p_vec(TOTAL);   // x̂0
+ std::vector<type_t> err_vec(TOTAL);   // x̂0−x0
+ std::mt19937 rng;                     // детерминированный шум (как в старом тесте)
+ std::normal_distribution<type_t> gauss(0.0f,1.0f);
+
+ printf(" t    HF_state | Var[e]  MAE     a-echo Var_h   pred_exc | x0err  HF_x0p HF_err\n");
+ printf("-------------------------------------------------------------------------------\n");
+
+ for(size_t ti=0;ti<t_list.size();ti++)
+ {
+  int32_t t=t_list[ti];
+  if(t<1) t=1;
+  if(t>TIME_COUNTER-1) t=TIME_COUNTER-1;
+
+  type_t ab_t=sDiffusion.AlphaBar[t];
+  type_t sqrt_ab=std::sqrt(std::max((type_t)1e-20f,ab_t));
+  type_t sqrt_1m=std::sqrt(std::max((type_t)0.0f,(type_t)1.0f-ab_t));
+  type_t x0_denom=std::max(sqrt_ab,sqrt_1m/X0_AMP_CAP);
+
+  // ---- 2. x_t = √ᾱ·x0 + √(1−ᾱ)·ε; ε один и тот же для всех t (seed фиксирован) ----
+  rng.seed(12345);
+  size_t idx=0;
+  for(uint32_t b=0;b<B;b++)
+   for(uint32_t z=0;z<Z;z++)
+    for(uint32_t y=0;y<H;y++)
+     for(uint32_t x=0;x<W;x++,idx++)
+     {
+      type_t e=gauss(rng);
+      eps_vec[idx]=e;
+      type_t x0=x0_vec[idx];
+      x_t.SetElement(b,z,y,x,sqrt_ab*x0+sqrt_1m*e);
+     }
+
+  // HF forward-состояния — эталон для сэмплера
+  double m_s,v_s,hf_state;
+  StatsHFTensor(x_t,m_s,v_s,hf_state);
+
+  // ---- 3. Прогон сети ----
+  for(uint32_t b=0;b<BATCH_SIZE;b++)
+   for(uint32_t layer=0;layer<DiffusionNet.size();layer++)
+    DiffusionNet[layer]->SetTimeStep(b,t);
+  for(uint32_t layer=0;layer<DiffusionNet.size();layer++)
+   DiffusionNet[layer]->Forward();
+
+  // ---- 4. Метрики: ε̂=a·ε+h, x̂0, ошибка ----
+  double s_e=0,s_e2=0,s_ee=0,s_abs=0,s_err2=0;
+  idx=0;
+  for(uint32_t b=0;b<B;b++)
+   for(uint32_t z=0;z<Z;z++)
+    for(uint32_t y=0;y<H;y++)
+     for(uint32_t x=0;x<W;x++,idx++)
+     {
+      type_t ep=eps_out.GetElement(b,z,y,x);                 // ε_θ сети
+      type_t e=eps_vec[idx];                                 // истинный ε
+      type_t xt=x_t.GetElement(b,z,y,x);                     // зашумлённый вход
+      type_t x0p=(xt-sqrt_1m*ep)/x0_denom;                   // восстановление x0 (с cap, как в v5)
+      if(!std::isfinite(x0p)) x0p=0;
+      type_t delta=x0p-x0_vec[idx];
+
+      x0p_vec[idx]=x0p;
+      err_vec[idx]=delta;
+
+      s_e+=ep; s_e2+=(double)ep*ep;
+      s_ee+=(double)ep*e;
+      s_abs+=std::fabs((double)(ep-e));
+      s_err2+=(double)delta*delta;
+     }
+  double m_e=s_e/TOTAL;
+  double vare=s_e2/TOTAL-m_e*m_e;
+  double a_echo=s_ee/TOTAL;                                  // Var[ε]=1 ⇒ a = Cov(ε̂,ε)
+  double varh=vare-a_echo*a_echo;
+  if(varh<0) varh=0;
+  double mae=s_abs/TOTAL;
+  double x0err=std::sqrt(s_err2/TOTAL);
+  double sched=1.0-(double)ab_t;
+  double pred_excess=sched*varh/std::max(1e-9,1.0-sched*a_echo*a_echo);
+
+  // ---- 5. HF ошибки и x̂0 ----
+  double m1,v1,hf_err,m2,v2,hf_x0p;
+  StatsHFVec(err_vec,m1,v1,hf_err);
+  StatsHFVec(x0p_vec,m2,v2,hf_x0p);
+
+  printf("%4d  %8.4f | %6.3f  %6.3f  %6.3f  %6.4f  %8.4f | %6.4f %6.4f %6.4f\n",
+         t,hf_state,vare,mae,a_echo,varh,pred_excess,x0err,hf_x0p,hf_err);
+
+  // ---- 6. Сохранение картинок: real | x0pred | err×3 (денормализованные) ----
+  for(uint32_t b=0;b<SAVE_IMG_COUNT;b++)
+  {
+   char str[256];
+   sprintf(str,"Test/X0/x0_t%03d_real_%u.tga",t,b);
+   SaveDenormVec(x0_vec,str,b,1.0);
+   sprintf(str,"Test/X0/x0_t%03d_pred_%u.tga",t,b);
+   SaveDenormVec(x0p_vec,str,b,1.0);
+   sprintf(str,"Test/X0/x0_t%03d_err3x_%u.tga",t,b);
+   SaveDenormVec(err_vec,str,b,3.0);
+  }
+ }
+
+ printf("-------------------------------------------------------------------------------\n");
+ printf("HF_state(t) — эталон: сравнить с 'noise-budget t=...: HF=' из лога сэмплера v5\n");
+ printf("pred_exc    — сравнить с (n2−sched) из v5 на тех же t\n");
+ printf("HF_err ~0.85+ → ошибка-зерно (сэмплер); HF_err ~0.1-0.2 → ошибка-гладкость (retrain γ=20)\n");
+
+ for(uint32_t layer=0;layer<DiffusionNet.size();layer++)
+ {
+  DiffusionNet[layer]->SetUseEMA(false);
+  DiffusionNet[layer]->SetInferenceMode(false);
+ }
+}
+
 
 //----------------------------------------------------------------------------------------------------
 //вес min-SNR для шага диффузии: w=min(SNR,gamma)/SNR, SNR=ᾱ/(1-ᾱ)
