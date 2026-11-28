@@ -134,7 +134,7 @@
 	"../system/system.h"
 	"ccudadevicevector.cu.h"
 
-1794744289 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/settings.h
+1795855162 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/settings.h
 
 1793612228 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ccudadevicevector.cu.h
 	<stdio.h>
@@ -215,7 +215,7 @@
 	"ctensortranspose.cu.h"
 	"../common/crandom.h"
 
-1794665425 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/cuda.cu
+1795851335 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/cuda.cu
 	"cuda.cu.h"
 	<cstdio>
 	<ctime>
@@ -2947,7 +2947,7 @@
 	"../cuda/tensor.cu.h"
 	"neuron.cu.h"
 
-1793553394 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerselfattention.cu.h
+1795861448 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayerselfattention.cu.h
 	<stdio.h>
 	<fstream>
 	<vector>
@@ -2960,6 +2960,7 @@
 	"../common/crandom.h"
 	"cnetlayerlinear.cu.h"
 	"cnetlayersplitter.cu.h"
+	"cnetlayerconvolutioninput.cu.h"
 
 1792867044 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/netlayer/cnetlayeradder.cu.h
 	<stdio.h>
@@ -3009,10 +3010,10 @@
 	"../ctimestamp.cu.h"
 	"cmodelmain.cu.h"
 
-1795110762 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/netmodel/cmodel_diffusion.cu.h
+1795448977 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/netmodel/cmodel_diffusion.cu.h
 	"cmodel_basicdiffusion.cu.h"
 
-1795112014 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/netmodel/cmodel_basicdiffusion.cu.h
+1795450370 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/netmodel/cmodel_basicdiffusion.cu.h
 	<string>
 	<vector>
 	<array>
@@ -4885,7 +4886,7 @@
 1793035552 source:/home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorattention.cu
 	"ctensorattention.cu.h"
 
-1794163187 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorattention.cu.h
+1795861865 /home/da-nie/Working/CUDA/CUDA-CNN-GAN-VAE/cuda/ctensorattention.cu.h
 	"../settings.h"
 	"../cpu/ctensorattention.h"
 	"ctensor.cu.h"

@@ -138,25 +138,38 @@ void CModelDiffusion<type_t>::CreateDiffusionNet(void)
   DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t>>(new CNetLayerTimeEmbeddingMLP<type_t>(DiffusionNet.back().get(),mlp_time_size,TIME_COUNTER,BATCH_SIZE)));
  }
 
- uint32_t tx=DiffusionNet.back().get()->GetOutputTensor().GetSizeX();
- uint32_t ty=DiffusionNet.back().get()->GetOutputTensor().GetSizeY();
- uint32_t tz=DiffusionNet.back().get()->GetOutputTensor().GetSizeZ();
+ //=== ГЛОБАЛЬНЫЙ БЛОК: стек трансформер-блоков на 16x16 ===
+//заменяет прежний одиночный блок внимания
+const uint32_t TRANSFORMER_BLOCKS=4;//начните с 2; значение 1 = почти старое поведение
+const uint32_t MLP_MULT=4;//расширение MLP: features*MLP_MULT
 
- uint32_t features=tz;//используем размерность канала признаков
- uint32_t head_dim=64;//размерность головы внимания
- uint32_t head=features/head_dim;
+uint32_t tx=DiffusionNet.back().get()->GetOutputTensor().GetSizeX();
+uint32_t ty=DiffusionNet.back().get()->GetOutputTensor().GetSizeY();
+uint32_t tz=DiffusionNet.back().get()->GetOutputTensor().GetSizeZ();
 
- DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t>>(new CNetLayerGroupNormalization<type_t>(groups,DiffusionNet.back().get(),BATCH_SIZE)));
+uint32_t features=tz;//используем размерность канала признаков
+uint32_t head_dim=64;//размерность головы внимания
+uint32_t head=features/head_dim;
 
- DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t> >(new CNetLayerView<type_t>(1,tz,tx*ty,DiffusionNet.back().get(),BATCH_SIZE)));
+//нормализация + время в горлышке (в conv-раскладке, ДО View)
+DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t>>(new CNetLayerGroupNormalization<type_t>(groups,DiffusionNet.back().get(),BATCH_SIZE)));
+DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t>>(new CNetLayerTimeEmbeddingMLP<type_t>(DiffusionNet.back().get(),mlp_time_size,TIME_COUNTER,BATCH_SIZE)));
 
- //переставляем признаки (Y) в X
- DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t> >(new CNetLayerTransposeYX<type_t>(DiffusionNet.back().get(),BATCH_SIZE)));
+//в sequence-раскладку
+DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t> >(new CNetLayerView<type_t>(1,tz,tx*ty,DiffusionNet.back().get(),BATCH_SIZE)));
 
- //добавляем позиционное кодирование
- DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t> >(new CNetLayerPositionalEncoding<type_t>(DiffusionNet.back().get(),BATCH_SIZE)));
+//переставляем признаки (Y) в X
+DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t> >(new CNetLayerTransposeYX<type_t>(DiffusionNet.back().get(),BATCH_SIZE)));
 
- //добавим слой самовнимания
+//позиционное кодирование — ОДИН раз на весь стек
+DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t> >(new CNetLayerPositionalEncoding<type_t>(DiffusionNet.back().get(),BATCH_SIZE)));
+
+uint32_t MLP_DIM=features*MLP_MULT;//было features
+uint32_t ARCH_DIM=features;
+
+for(uint32_t tb=0;tb<TRANSFORMER_BLOCKS;tb++)
+{
+ //=== x = x + attn(x) ===
  DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t>>(new CNetLayerSplitter<type_t>(2,DiffusionNet.back().get(),BATCH_SIZE)));
 
  uint32_t residual=DiffusionNet.size()-1;
@@ -166,23 +179,24 @@ void CModelDiffusion<type_t>::CreateDiffusionNet(void)
 
  DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t>>(new CNetLayerAdder<type_t>(DiffusionNet.back().get(),DiffusionNet[residual].get(),BATCH_SIZE)));
 
-
  //=== x = x + mlp(ln_2(x)) ===
  DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t>>(new CNetLayerSplitter<type_t>(2,DiffusionNet.back().get(),BATCH_SIZE)));
  uint32_t residual_1=DiffusionNet.size()-1;
 
- uint32_t MLP_DIM=features;
- uint32_t ARCH_DIM=features;
+ //ln_2: в sequence-раскладке (Z=1) GN с groups=1 работает как LayerNorm.
+ //Раскомментируйте, если стек из 4 блоков станет нестабильным (лосс скачет/уходит):
+ //DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t>>(new CNetLayerGroupNormalization<type_t>(1,DiffusionNet.back().get(),BATCH_SIZE)));
 
  DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t>>(new CNetLayerLinear<type_t>(MLP_DIM,DiffusionNet.back().get(),BATCH_SIZE)));
  DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t>>(new CNetLayerFunction<type_t>(NNeuron::NEURON_FUNCTION_GELU,DiffusionNet.back().get(),BATCH_SIZE)));
  DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t>>(new CNetLayerLinear<type_t>(ARCH_DIM,DiffusionNet.back().get(),BATCH_SIZE)));
  //DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t>>(new CNetLayerDropOut<type_t>(DROP_OUT,DiffusionNet.back().get(),BATCH_SIZE)));
  DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t>>(new CNetLayerAdder<type_t>(DiffusionNet.back().get(),DiffusionNet[residual_1].get(),BATCH_SIZE)));
+}
 
- //переставляем признаки (Y) в X
- DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t> >(new CNetLayerTransposeYX<type_t>(DiffusionNet.back().get(),BATCH_SIZE)));
- DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t> >(new CNetLayerView<type_t>(tz,ty,tx,DiffusionNet.back().get(),BATCH_SIZE)));
+//обратно в conv-раскладку
+DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t> >(new CNetLayerTransposeYX<type_t>(DiffusionNet.back().get(),BATCH_SIZE)));
+DiffusionNet.push_back(std::shared_ptr<INetLayer<type_t> >(new CNetLayerView<type_t>(tz,ty,tx,DiffusionNet.back().get(),BATCH_SIZE)));
 
  uint32_t bottle_pos=DiffusionNet.size();
 

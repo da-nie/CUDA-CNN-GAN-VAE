@@ -10,7 +10,7 @@
 //#define USE_CPU
 
 //использовать тензорные ядра первого поколения
-#define USE_TENSOR_CORE_GENERATION_ONE
+//#define USE_TENSOR_CORE_GENERATION_ONE
 //использовать ли генерацию случайных чисел с нормальным распределением для диффузионной сети на GPU (может быть медленнее, чем на CPU)
 #define USE_GPU_NORMAL_RANDOM_GENERATOR_FOR_DIFFUSION_NET
 //использовать ли генерацию случайных чисел на GPU (может быть медленнее, чем на CPU)

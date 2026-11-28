@@ -394,9 +394,9 @@ void CModelBasicDiffusion<type_t>::TrainingDiffusionNet(uint32_t mini_batch_inde
  {
   CTimeStamp cTimeStamp("min-SNR взвешивание:");
   //тензор весов: каждому образцу батча — свой вес по его time_step
-  static CTensor<type_t> cTensor_Weight(cTensor_Error.GetSizeW(),cTensor_Error.GetSizeZ(),cTensor_Error.GetSizeX(),cTensor_Error.GetSizeY());
+  static CTensor<type_t> cTensor_Weight(cTensor_Error.GetSizeW(),cTensor_Error.GetSizeZ(),cTensor_Error.GetSizeY(),cTensor_Error.GetSizeX());
   static std::vector<type_t> snr_weight_buffer;
-  const uint32_t item_size=cTensor_Weight.GetSizeZ()*cTensor_Weight.GetSizeX()*cTensor_Weight.GetSizeY();
+  const uint32_t item_size=cTensor_Weight.GetSizeZ()*cTensor_Weight.GetSizeY()*cTensor_Weight.GetSizeX();
   snr_weight_buffer.resize(item_size);
   for(uint32_t b=0;b<BATCH_SIZE;b++)
   {
@@ -1242,20 +1242,23 @@ for(uint32_t idx=0;idx<RealImage.size();idx++)
 
 
 
-
 /*
+
  //добавляем отражённые по горизонтали
  {
   uint32_t size_img=TrainingImage.size();
-  TrainingImage.resize(size_img*2);
-  TrainingImageIndex.resize(size_img*2);
-  for(uint32_t n=0;n<size_img;n++)
+  TrainingImage.reserve(size_img*2);
+  TrainingImageIndex.reserve(size_img*2);
+  uint32_t index=size_img;
+  for(uint32_t n=0;n<size_img;n++,index++)
   {
-   TrainingImage[n+size_img]=TrainingImage[n];
-   TrainingImage[n+size_img].sImageTransformation.FlipHorizontal=true;
-   TrainingImageIndex[n+size_img]=n+size_img;
+   STrainingImage sTrainingImage=TrainingImage[n];
+   sTrainingImage.sImageTransformation.FlipHorizontal=true;
+   TrainingImage.push_back(sTrainingImage);
+   TrainingImageIndex.push_back(index);
   }
- }
+ }*/
+ /*
 
  //добавляем с изменённой яркостью
  {
@@ -1282,57 +1285,67 @@ for(uint32_t idx=0;idx<RealImage.size();idx++)
    TrainingImage[n+size_img].sImageTransformation.ScaleZ[2]=0.9;
    TrainingImageIndex[n+size_img]=n+size_img;
   }
- }
-
+ }*/
+/*
  //добавляем со сдвигом
  {
   uint32_t size_img=TrainingImage.size();
-  TrainingImage.resize(size_img*2);
-  TrainingImageIndex.resize(size_img*2);
-  for(uint32_t n=0;n<size_img;n++)
+  TrainingImage.reserve(size_img*2);
+  TrainingImageIndex.reserve(size_img*2);
+  uint32_t index=size_img;
+  for(uint32_t n=0;n<size_img;n++,index++)
   {
-   TrainingImage[n+size_img]=TrainingImage[n];
-   TrainingImage[n+size_img].sImageTransformation.OffsetX=1;
-   TrainingImageIndex[n+size_img]=n+size_img;
+   STrainingImage sTrainingImage=TrainingImage[n];
+   sTrainingImage.sImageTransformation.OffsetX=1;
+   TrainingImage.push_back(sTrainingImage);
+   TrainingImageIndex.push_back(index);
   }
  }
 
  //со сдвигом
  {
   uint32_t size_img=TrainingImage.size();
-  TrainingImage.resize(size_img*2);
-  TrainingImageIndex.resize(size_img*2);
-  for(uint32_t n=0;n<size_img;n++)
+  TrainingImage.reserve(size_img*2);
+  TrainingImageIndex.reserve(size_img*2);
+  uint32_t index=size_img;
+  for(uint32_t n=0;n<size_img;n++,index++)
   {
-   TrainingImage[n+size_img]=TrainingImage[n];
-   TrainingImage[n+size_img].sImageTransformation.OffsetX=-1;
-   TrainingImageIndex[n+size_img]=n+size_img;
+   STrainingImage sTrainingImage=TrainingImage[n];
+   if (sTrainingImage.sImageTransformation.OffsetX!=0) continue;//удваивать обычные изображения нет никакого смысла
+   sTrainingImage.sImageTransformation.OffsetX=-1;
+   TrainingImage.push_back(sTrainingImage);
+   TrainingImageIndex.push_back(index);
+  }
+ }
+
+//добавляем со сдвигом
+ {
+  uint32_t size_img=TrainingImage.size();
+  TrainingImage.reserve(size_img*2);
+  TrainingImageIndex.reserve(size_img*2);
+  uint32_t index=size_img;
+  for(uint32_t n=0;n<size_img;n++,index++)
+  {
+   STrainingImage sTrainingImage=TrainingImage[n];
+   sTrainingImage.sImageTransformation.OffsetY=1;
+   TrainingImage.push_back(sTrainingImage);
+   TrainingImageIndex.push_back(index);
   }
  }
 
  //со сдвигом
  {
   uint32_t size_img=TrainingImage.size();
-  TrainingImage.resize(size_img*2);
-  TrainingImageIndex.resize(size_img*2);
-  for(uint32_t n=0;n<size_img;n++)
+  TrainingImage.reserve(size_img*2);
+  TrainingImageIndex.reserve(size_img*2);
+  uint32_t index=size_img;
+  for(uint32_t n=0;n<size_img;n++,index++)
   {
-   TrainingImage[n+size_img]=TrainingImage[n];
-   TrainingImage[n+size_img].sImageTransformation.OffsetY=1;
-   TrainingImageIndex[n+size_img]=n+size_img;
-  }
- }
-
- //со сдвигом
- {
-  uint32_t size_img=TrainingImage.size();
-  TrainingImage.resize(size_img*2);
-  TrainingImageIndex.resize(size_img*2);
-  for(uint32_t n=0;n<size_img;n++)
-  {
-   TrainingImage[n+size_img]=TrainingImage[n];
-   TrainingImage[n+size_img].sImageTransformation.OffsetY=-1;
-   TrainingImageIndex[n+size_img]=n+size_img;
+   STrainingImage sTrainingImage=TrainingImage[n];
+   if (sTrainingImage.sImageTransformation.OffsetY!=0) continue;//удваивать обычные изображения нет никакого смысла
+   sTrainingImage.sImageTransformation.OffsetY=-1;
+   TrainingImage.push_back(sTrainingImage);
+   TrainingImageIndex.push_back(index);
   }
  }
 */

@@ -23,6 +23,8 @@
 #include "cnetlayerlinear.cu.h"
 #include "cnetlayersplitter.cu.h"
 
+#include "cnetlayerconvolutioninput.cu.h"
+
 //****************************************************************************************************
 //макроопределения
 //****************************************************************************************************
@@ -198,6 +200,8 @@ class CNetLayerSelfAttention:public INetLayer<type_t>
   bool SaveEMAWeight(IDataStream *iDataStream_Ptr);///<сохранить усреднённые веса
 
   void SetInferenceMode(bool state) override;///<включить режим вывода
+
+  static bool Test(void);///<тест слоя
  protected:
   //-закрытые функции-----------------------------------------------------------------------------------
 };
@@ -957,5 +961,146 @@ void CNetLayerSelfAttention<type_t>::SetInferenceMode(bool state)
  iNetLayer_SoftMax->SetInferenceMode(state);
 }
 
+//----------------------------------------------------------------------------------------------------
+/*!тест слоя
+\return Успех операции
+*/
+//----------------------------------------------------------------------------------------------------
+template<class type_t>
+bool CNetLayerSelfAttention<type_t>::Test(void)
+{
+ int32_t lz=1;
+ int32_t ly=2;
+ int32_t lx=6;
+ int32_t batch_size=2;
+ int32_t head=lx/3;
 
+ CNetLayerConvolutionInput<type_t> cNetLayerConvolutionInput(lz,ly,lx,batch_size);
+ CNetLayerSelfAttention<type_t> cNetLayerSelfAttention(head,false,&cNetLayerConvolutionInput,batch_size);
+
+ cNetLayerConvolutionInput.TrainingStart();
+ cNetLayerSelfAttention.TrainingStart();
+
+ //делаем инициализацию
+ cNetLayerConvolutionInput.Reset();
+ cNetLayerSelfAttention.Reset();
+ //вход
+ for(int32_t w=0;w<batch_size;w++)
+ {
+  for(int32_t z=0;z<lz;z++)
+  {
+   for(int32_t y=0;y<ly;y++)
+   {
+    for(int32_t x=0;x<lx;x++)
+    {
+     type_t value=x+y*lx+w+z*2;
+     cNetLayerConvolutionInput.GetOutputTensor().SetElement(w,z,y,x,value);
+    }
+   }
+  }
+ }
+ cNetLayerConvolutionInput.GetOutputTensor().Print("Attention Input",true);
+ //веса матриц внимания
+ for(int32_t y=0;y<cNetLayerSelfAttention.cTensor_Wq.GetSizeY();y++)
+ {
+  for(int32_t x=0;x<cNetLayerSelfAttention.cTensor_Wq.GetSizeX();x++)
+  {
+   type_t value;
+   value=x+y;
+   value*=0.005;
+   cNetLayerSelfAttention.cTensor_Wq.SetElement(0,0,y,x,value);
+   value=y-x;
+   value*=0.005;
+   cNetLayerSelfAttention.cTensor_Wk.SetElement(0,0,y,x,value);
+   value=x-y;
+   cNetLayerSelfAttention.cTensor_Wv.SetElement(0,0,y,x,value);
+  }
+ }
+ cNetLayerSelfAttention.cTensor_Wq.Print("Wq",true);
+ cNetLayerSelfAttention.cTensor_Wk.Print("Wk",true);
+ cNetLayerSelfAttention.cTensor_Wv.Print("Wv",true);
+ for(int32_t x=0;x<cNetLayerSelfAttention.cTensor_Bq.GetSizeX();x++)
+ {
+  type_t value;
+  value=x;
+  cNetLayerSelfAttention.cTensor_Bq.SetElement(0,0,0,x,value);
+  value=-x;
+  cNetLayerSelfAttention.cTensor_Bk.SetElement(0,0,0,x,value);
+  value=2*x;
+  cNetLayerSelfAttention.cTensor_Bv.SetElement(0,0,0,x,value);
+ }
+ cNetLayerSelfAttention.cTensor_Bq.Print("Bq",true);
+ cNetLayerSelfAttention.cTensor_Bk.Print("Bk",true);
+ cNetLayerSelfAttention.cTensor_Bv.Print("Bv",true);
+ //делаем прямой проход по слою
+ cNetLayerConvolutionInput.Forward();
+ cNetLayerSelfAttention.Forward();
+ cNetLayerSelfAttention.GetOutputTensor().Print("Attention output",true);
+ /*
+ без тензорных ядер:
+
+ ***** Attention output *****
+W:2 Z:1 Y:2 X:6
+==========0==========
+-----0-----
+-109.052536 -70.431519 -31.810507 -2.451244 17.646267 37.743778
+-114.436615 -73.661972 -32.887321 -3.102632 15.692104 34.486843
+==========1==========
+-----0-----
+-124.973938 -79.984360 -34.994789 0.416294 26.248884 52.081470
+-130.295837 -83.177498 -36.059166 -0.182148 24.453558 49.089264
+
+*/
+ //делаем обратный проход по слою
+ CTensor<type_t> cTensor_Delta=cNetLayerSelfAttention.GetOutputTensor();
+ for(int32_t w=0;w<cTensor_Delta.GetSizeW();w++)
+ {
+  for(int32_t z=0;z<cTensor_Delta.GetSizeZ();z++)
+  {
+   for(int32_t y=0;y<cTensor_Delta.GetSizeY();y++)
+   {
+    for(int32_t x=0;x<cTensor_Delta.GetSizeX();x++)
+    {
+     type_t value=w+x*3-y*2-6;
+     cTensor_Delta.SetElement(w,z,y,x,value);
+    }
+   }
+  }
+ }
+ cTensor_Delta.Print("Delta",true);
+ cNetLayerSelfAttention.GetDeltaTensor()=cTensor_Delta;
+
+ cNetLayerConvolutionInput.TrainingResetDeltaWeight();
+ cNetLayerSelfAttention.TrainingResetDeltaWeight();
+ cNetLayerSelfAttention.TrainingBackward();
+ cNetLayerConvolutionInput.TrainingBackward();
+
+ cNetLayerSelfAttention.cTensor_dWq_Batch.Print("dWq_Batch",true);
+ cNetLayerSelfAttention.cTensor_dWk_Batch.Print("dWk_Batch",true);
+ cNetLayerSelfAttention.cTensor_dWv_Batch.Print("dWv_Batch",true);
+
+ cNetLayerSelfAttention.cTensor_dBq_Batch.Print("dBq_Batch",true);
+ cNetLayerSelfAttention.cTensor_dBk_Batch.Print("dBk_Batch",true);
+ cNetLayerSelfAttention.cTensor_dBv_Batch.Print("dBv_Batch",true);
+
+ cNetLayerSelfAttention.cTensor_dWq.Print("dWq",true);
+ cNetLayerSelfAttention.cTensor_dWk.Print("dWk",true);
+ cNetLayerSelfAttention.cTensor_dWv.Print("dWv",true);
+
+ cNetLayerSelfAttention.cTensor_dBq.Print("dBq",true);
+ cNetLayerSelfAttention.cTensor_dBk.Print("dBk",true);
+ cNetLayerSelfAttention.cTensor_dBv.Print("dBv",true);
+
+ cNetLayerSelfAttention.cTensor_dQh.Print("dQh",true);
+ cNetLayerSelfAttention.cTensor_dKh.Print("dKh",true);
+ cNetLayerSelfAttention.cTensor_dVh.Print("dVh",true);
+
+ cNetLayerSelfAttention.cTensor_dQ.Print("dQ",true);
+ cNetLayerSelfAttention.cTensor_dK.Print("dK",true);
+ cNetLayerSelfAttention.cTensor_dV.Print("dV",true);
+
+ cNetLayerConvolutionInput.GetDeltaTensor().Print("Delta входа",true);
+
+ return(true);
+}
 #endif

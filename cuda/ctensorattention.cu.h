@@ -240,7 +240,7 @@ void CTensorAttention<type_t>::AttentionUnion(CTensor<type_t> &cTensor_Output,co
  if (cTensor_Output_Q.Size_W!=cTensor_Output_K.Size_W || cTensor_Output_Q.Size_Z!=cTensor_Output_K.Size_Z ||
      cTensor_Output_Q.Size_Y!=cTensor_Output_K.Size_Y || cTensor_Output_Q.Size_X!=cTensor_Output_K.Size_X)
  {
-  throw "CTensorAttention::SoftMaxX: Размерности выходных тензоров Q и K не совпадают!";
+  throw "CTensorAttention::AttentionUnion: Размерности выходных тензоров Q и K не совпадают!";
  }
  */
  cTensor_Input.CopyToDevice();
@@ -330,7 +330,7 @@ __global__ void CUDAAttentionBackward_dQ_dK_dV(STensorKernel<type_t> tensor_dQ,c
  if (xp>=tensor_dKh.Size_X || yp>=tensor_dKh.Size_Y) return;
  if (xp>=tensor_dVh.Size_X || yp>=tensor_dVh.Size_Y) return;
 
- uint32_t head_dimension=tensor_dQ.Size_X;
+ uint32_t head_dimension=tensor_dQh.Size_X;
 
  type_t dQh=tensor_dQh.GetElement(w,z,yp,xp);
  tensor_dQ.SetElement(w,0,yp,xp+z*head_dimension,dQh);
@@ -353,23 +353,23 @@ void CTensorAttention<type_t>::AttentionBackward_dQ_dK_dV(CTensor<type_t> &cTens
  if (cTensor_dQ.Size_W!=cTensor_dK.Size_W || cTensor_dQ.Size_Z!=cTensor_dK.Size_Z ||
      cTensor_dQ.Size_Y!=cTensor_dK.Size_Y || cTensor_dQ.Size_X!=cTensor_dK.Size_X)
  {
-  throw "CTensorAttention::SoftMaxX: Размерности выходных тензоров dQ и dK не совпадают!";
+  throw "CTensorAttention::Attention: Размерности выходных тензоров dQ и dK не совпадают!";
  }
  if (cTensor_dQ.Size_W!=cTensor_dV.Size_W || cTensor_dQ.Size_Z!=cTensor_dV.Size_Z ||
      cTensor_dQ.Size_Y!=cTensor_dV.Size_Y || cTensor_dQ.Size_X!=cTensor_dV.Size_X)
  {
-  throw "CTensorAttention::SoftMaxX: Размерности выходных тензоров dQh и dVh не совпадают!";
+  throw "CTensorAttention::Attention: Размерности выходных тензоров dQh и dVh не совпадают!";
  }
 
  if (cTensor_dQh.Size_W!=cTensor_dKh.Size_W || cTensor_dQh.Size_Z!=cTensor_dKh.Size_Z ||
      cTensor_dQh.Size_Y!=cTensor_dKh.Size_Y || cTensor_dQh.Size_X!=cTensor_dKh.Size_X)
  {
-  throw "CTensorAttention::SoftMaxX: Размерности входных тензоров dQh и dKh не совпадают!";
+  throw "CTensorAttention::Attention: Размерности входных тензоров dQh и dKh не совпадают!";
  }
  if (cTensor_dQh.Size_W!=cTensor_dVh.Size_W || cTensor_dQh.Size_Z!=cTensor_dVh.Size_Z ||
      cTensor_dQh.Size_Y!=cTensor_dVh.Size_Y || cTensor_dQh.Size_X!=cTensor_dVh.Size_X)
  {
-  throw "CTensorAttention::SoftMaxX: Размерности входных тензоров dQ и dV не совпадают!";
+  throw "CTensorAttention::Attention: Размерности входных тензоров dQ и dV не совпадают!";
  }
 
  if (cTensor_dQ.Size_W!=cTensor_dQh.Size_W) throw("Размерность w входных и выходных тензоров не совпадает!");
@@ -406,7 +406,7 @@ void CTensorAttention<type_t>::AttentionBackward_dQ_dK_dV(CTensor<type_t> &cTens
  if (blocks.z==0) blocks.z=1;
  */
 
- CUDAAttentionBackward_dQ_dK_dV<type_t><<<blocks,thread>>>(sTensorKernel_dQ,sTensorKernel_dQ,sTensorKernel_dK,sTensorKernel_dKh,sTensorKernel_dV,sTensorKernel_dVh);
+ CUDAAttentionBackward_dQ_dK_dV<type_t><<<blocks,thread>>>(sTensorKernel_dQ,sTensorKernel_dQh,sTensorKernel_dK,sTensorKernel_dKh,sTensorKernel_dV,sTensorKernel_dVh);
  HANDLE_ERROR(cudaGetLastError());
  HANDLE_ERROR(cudaDeviceSynchronize());
 

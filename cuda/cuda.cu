@@ -100,6 +100,8 @@ struct cudaDeviceProp
 
  if (CTensorTest<float>::Test()==false) throw("Класс тензоров провалил тестирование!");
 
+ if (CNetLayerSelfAttention<float>::Test()==false) throw("Класс CNetLayerSelfAttention провалил тестирование!");
+
 
  //CModelSorter<float> cModelSorter;
  //cModelSorter.Execute();
